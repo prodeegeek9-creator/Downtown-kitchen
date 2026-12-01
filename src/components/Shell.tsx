@@ -7,17 +7,23 @@ import { cx, naira } from "@/lib/format";
 import { cartTotals, useStore } from "@/lib/store";
 import { Icon, type IconName } from "./Icon";
 
+/** Brand logo (public/brand). `compact` shows just the cloche mark. */
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2" aria-label="Downtown Kitchen home">
-      <span className="grid size-9 place-items-center rounded-xl bg-pepper text-white">
-        <Icon name="pot" size={20} />
-      </span>
-      {!compact && (
-        <span className="leading-none">
-          <span className="block text-[15px] font-extrabold tracking-tight text-ink">Downtown</span>
-          <span className="block text-[15px] font-extrabold tracking-tight text-pepper">Kitchen</span>
-        </span>
+    <Link href="/" className="flex shrink-0 items-center" aria-label="Downtown Cafeteria home">
+      {compact ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/brand/mark.webp" alt="" width={40} height={40} className="size-10" />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src="/brand/logo.webp"
+          alt="Downtown Cafeteria"
+          width={455}
+          height={132}
+          fetchPriority="high"
+          className="h-9 w-auto md:h-10"
+        />
       )}
     </Link>
   );

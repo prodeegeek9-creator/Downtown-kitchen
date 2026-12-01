@@ -26,14 +26,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-cream lg:pl-60 print:bg-white print:pl-0">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-night text-white lg:flex print:hidden">
-        <Link href="/admin" className="flex items-center gap-2.5 px-5 py-5">
-          <span className="grid size-9 place-items-center rounded-xl bg-pepper">
-            <Icon name="pot" size={20} />
-          </span>
-          <span className="leading-none">
-            <span className="block text-[15px] font-extrabold">Downtown</span>
-            <span className="block text-[15px] font-extrabold text-palm">Kitchen</span>
-          </span>
+        <Link href="/admin" className="block px-5 py-5" aria-label="Admin dashboard">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-on-dark.webp" alt="Downtown Cafeteria" width={455} height={132} className="h-11 w-auto" />
         </Link>
         <p className="px-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-white/40">Operations</p>
         <nav className="flex-1 space-y-0.5 px-3" aria-label="Admin">
@@ -73,10 +68,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {/* Mobile / tablet top bar */}
       <header className="sticky top-0 z-30 bg-night text-white lg:hidden print:hidden">
         <div className="flex h-14 items-center gap-2.5 px-4">
-          <span className="grid size-8 place-items-center rounded-lg bg-pepper">
-            <Icon name="pot" size={18} />
-          </span>
-          <span className="text-[15px] font-extrabold">Kitchen admin</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-on-dark.webp" alt="Downtown Cafeteria" width={455} height={132} className="h-8 w-auto" />
+          <span className="text-[13px] font-semibold text-white/60">Admin</span>
           <Link href="/" className="ml-auto text-[13px] font-semibold text-white/70">
             Customer site
           </Link>
