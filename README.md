@@ -42,6 +42,7 @@ Everything lives in `supabase/` and is already applied to the project:
 | `migrations/…03_seed_menu.sql` | The 10 meals, sizes, proteins, swallows and weekly rotation |
 | `migrations/…04_grants.sql` | Least-privilege table grants (this project doesn't auto-expose tables) |
 | `migrations/…05_followups.sql` | FK indexes; `place_order` keeps only known selection fields |
+| `migrations/…06_contact_phone.sql` | `profiles.phone` is the delivery contact (editable by its owner, digits only) |
 | `functions/send-otp-whatsapp` | Auth "Send SMS" hook → sends the login code via your WAHA server |
 
 How it's protected:
@@ -62,7 +63,11 @@ How it's protected:
    `WAHA_API_KEY`, and optionally `WAHA_SESSION` (defaults to `default`).
 4. Optional for testing without WhatsApp: **Authentication → Sign In / Providers → Phone → Test phone numbers**
    (e.g. `2348000000001=123456`).
-5. Make yourself admin after your first sign-in (SQL editor):
+5. **Email codes**: Authentication → Emails → templates *Magic Link* and *Confirm signup*: put the code in the
+   message, e.g. `Your Downtown Kitchen code is {{ .Token }}`. Then Authentication → SMTP → use Resend
+   (`smtp.resend.com`, port `465`, user `resend`, password = Resend API key, sender on a verified domain).
+   Without custom SMTP, Supabase only emails your own team members, a few per hour.
+6. Make yourself admin after your first sign-in (SQL editor):
    `update public.profiles set role = 'admin' where phone = '234XXXXXXXXXX';`
    Kitchen staff get `role = 'staff'`.
 
@@ -77,7 +82,7 @@ How it's protected:
 | Checkout | `/checkout` | Address, lunch/dinner window per day, wallet / Paystack / manual transfer, wallet + card split, top-up |
 | Order tracking | `/orders/[id]` | Per-day timeline, cancel a day before cutoff (refund to wallet), transfer instructions |
 | My orders | `/orders` | Upcoming / past, **Repeat order** (re-adds meals for the next day they're served, at current prices) |
-| Sign in | `/login` | WhatsApp number → 6-digit code → name (first time) → back to where you were |
+| Sign in | `/login` | Email **or** WhatsApp → 6-digit code → name + delivery phone (first time) → back to where you were. Opens on Email until WhatsApp codes are live (`DEFAULT_METHOD` in `LoginView.tsx`). |
 | Account | `/account` | Name, phone, wallet + top-up (simulated), saved addresses, sign out, link to admin for staff |
 
 States covered: available / low stock / sold out, ordering closed, empty cart, unavailable cart item, insufficient

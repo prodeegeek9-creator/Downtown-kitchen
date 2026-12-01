@@ -207,7 +207,8 @@ type Store = {
   user: User | null;
   profile: Profile | null;
   isStaff: boolean;
-  updateName: (name: string) => Promise<void>;
+  /** Update display name and/or contact phone (E.164, e.g. +2348031234567). */
+  updateProfile: (changes: { fullName?: string; phone?: string }) => Promise<void>;
   signOut: () => Promise<void>;
   /* catalog */
   catalog: Catalog;
@@ -419,10 +420,13 @@ export function StoreProvider({ initialCatalog, children }: { initialCatalog: Ca
   const removeItem = useCallback((key: string) => setCart((c) => c.filter((i) => i.key !== key)), []);
 
   /* ── customer actions ── */
-  const updateName = useCallback(
-    async (name: string) => {
+  const updateProfile = useCallback(
+    async (changes: { fullName?: string; phone?: string }) => {
       if (!uid) throw new Error("Please sign in first.");
-      check(await supabase().from("profiles").update({ full_name: name.trim().slice(0, 80) }).eq("id", uid));
+      const patch: Record<string, string> = {};
+      if (changes.fullName !== undefined) patch.full_name = changes.fullName.trim().slice(0, 80);
+      if (changes.phone !== undefined) patch.phone = changes.phone.replace(/\D/g, "");
+      check(await supabase().from("profiles").update(patch).eq("id", uid));
       await loadCustomer(uid);
     },
     [uid, loadCustomer],
@@ -562,7 +566,7 @@ export function StoreProvider({ initialCatalog, children }: { initialCatalog: Ca
       user,
       profile,
       isStaff,
-      updateName,
+      updateProfile,
       signOut,
       catalog,
       refreshCatalog,
@@ -593,7 +597,7 @@ export function StoreProvider({ initialCatalog, children }: { initialCatalog: Ca
       setPrep,
     }),
     [
-      authReady, user, profile, isStaff, updateName, signOut, catalog, refreshCatalog, localReady, customerReady, cart,
+      authReady, user, profile, isStaff, updateProfile, signOut, catalog, refreshCatalog, localReady, customerReady, cart,
       addToCart, setQty, removeItem, wallet, addresses, addressId, addAddress, orders, placeOrder, cancelDelivery,
       fundWallet, adminReady, adminOrders, prep, setDeliveryStage, setDelayed, confirmTransfer, dispatchWindow,
       setMealOnDay, setStock, setPrice, setPrep,

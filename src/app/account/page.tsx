@@ -56,7 +56,9 @@ export default function AccountPage() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[16px] font-bold">{profile.fullName || "Add your name"}</p>
-            <p className="text-[13px] text-muted">{profile.phone ? prettyPhone(`+${profile.phone.replace(/^\+/, "")}`) : ""}</p>
+            <p className="text-[13px] text-muted">
+              {[profile.phone ? prettyPhone(`+${profile.phone.replace(/^\+/, "")}`) : "", user?.email ?? ""].filter(Boolean).join(" · ")}
+            </p>
           </div>
           {isStaff && (
             <Link href="/admin" className="btn-secondary min-h-10 text-[13px]">

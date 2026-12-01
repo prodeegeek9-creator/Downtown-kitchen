@@ -79,13 +79,13 @@ export function SignInPrompt({ next, title = "Sign in to continue" }: { next: st
       <Header title={title} />
       <Page className="pt-6">
         <div className="card mx-auto max-w-md p-8 text-center">
-          <span className="mx-auto grid size-14 place-items-center rounded-full bg-[#25D366]/15 text-[#128C4B]">
-            <Icon name="whatsapp" size={28} />
+          <span className="mx-auto grid size-14 place-items-center rounded-full bg-pepper-soft text-pepper">
+            <Icon name="user" size={26} />
           </span>
           <h1 className="mt-4 text-section font-bold">{title}</h1>
-          <p className="mt-1 text-[14px] text-muted">We&apos;ll send a 6-digit code to your WhatsApp. No password needed.</p>
+          <p className="mt-1 text-[14px] text-muted">We&apos;ll send a 6-digit code to your email or WhatsApp. No password needed.</p>
           <Link href={`/login?next=${encodeURIComponent(next)}`} className="btn-primary mt-5 w-full">
-            Sign in with WhatsApp
+            Sign in or create account
           </Link>
         </div>
       </Page>

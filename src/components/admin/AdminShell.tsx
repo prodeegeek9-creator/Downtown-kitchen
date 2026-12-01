@@ -103,15 +103,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {!authReady || (user && !hydrated) ? (
           <div className="h-96 animate-pulse rounded-card bg-cream-deep" />
         ) : !user ? (
-          <AccessCard title="Staff sign-in" body="Sign in with the WhatsApp number on your staff account.">
+          <AccessCard title="Staff sign-in" body="Sign in with the email or WhatsApp number on your staff account.">
             <Link href={`/login?next=${encodeURIComponent(path)}`} className="btn-primary mt-5 w-full">
-              Sign in with WhatsApp
+              Sign in
             </Link>
           </AccessCard>
         ) : !isStaff ? (
           <AccessCard
             title="No staff access"
-            body={`${profile?.phone ? `+${profile.phone.replace(/^\+/, "")}` : "This account"} isn't a staff account. Ask the owner to give you access, then reload this page.`}
+            body={`${user.email || (profile?.phone ? `+${profile.phone.replace(/^\+/, "")}` : "This account")} isn't a staff account. Ask the owner to give you access, then reload this page.`}
           >
             <button type="button" onClick={() => signOut()} className="btn-secondary mt-5 w-full">
               Sign out
