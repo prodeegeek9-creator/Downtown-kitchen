@@ -10,6 +10,6 @@ const nextConfig: NextConfig = {
 
 export default nextConfig;
 
-// Lets `next dev` use Cloudflare bindings locally.
+// Lets `next dev` use Cloudflare bindings locally (dev only; not needed for build/start).
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-initOpenNextCloudflareForDev();
+if (process.env.NODE_ENV === "development") initOpenNextCloudflareForDev();
