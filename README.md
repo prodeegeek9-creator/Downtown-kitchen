@@ -12,6 +12,25 @@ npm run dev        # http://localhost:3000 (reads .env for the Supabase URL + pu
 npm run build      # production build + type check
 ```
 
+## Deploy (Cloudflare Workers via OpenNext)
+
+The app runs on Cloudflare Workers using [OpenNext](https://opennext.js.org/cloudflare) (`wrangler.jsonc`,
+`open-next.config.ts`). Pages render per request, so it needs a Worker, not a static Pages site.
+
+One-time setup in the Cloudflare dashboard (**Workers & Pages → Create → Import a repository**):
+
+| Setting | Value |
+| --- | --- |
+| Repository | `prodeegeek9-creator/downtown-kitchen` |
+| Project name | `downtown-kitchen` (must match `name` in `wrangler.jsonc`) |
+| Production branch | the branch you deploy from (e.g. `main`) |
+| Build command | `npx opennextjs-cloudflare build` |
+| Deploy command | `npx opennextjs-cloudflare deploy` |
+| Environment variables | none needed: the public Supabase URL/key are in `.env` |
+
+After that, every push to the production branch deploys. Manual deploy from a machine logged in to Cloudflare:
+`npm run deploy`. Local Worker preview: `npm run preview`.
+
 ## Backend (Supabase project `htmjxbqcobscdamzwdpo`)
 
 Everything lives in `supabase/` and is already applied to the project:

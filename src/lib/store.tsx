@@ -387,6 +387,11 @@ export function StoreProvider({ initialCatalog, children }: { initialCatalog: Ca
     }, 400);
   }, [uid, isStaff, refreshCatalog, loadCustomer, loadAdmin]);
 
+  // If the server couldn't load the menu (e.g. a blip reaching Supabase), retry from the browser.
+  useEffect(() => {
+    if (initialCatalog.loadedAt === 0) refreshCatalog();
+  }, [initialCatalog.loadedAt, refreshCatalog]);
+
   useEffect(() => {
     const sb = supabase();
     let channel: RealtimeChannel | null = sb.channel(`dk-${uid ?? "anon"}`);

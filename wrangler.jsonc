@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Next.js on Cloudflare Workers via OpenNext (https://opennext.js.org/cloudflare)
+  "name": "downtown-kitchen",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Self-reference (must match "name"); used by OpenNext for caching/revalidation.
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "downtown-kitchen"
+    }
+  ],
+  "observability": { "enabled": true }
+  // Every page is rendered per request (live menu/stock), so no R2 incremental cache is needed.
+  // When real meal photos arrive, add an "images": { "binding": "IMAGES" } block for optimisation.
+}

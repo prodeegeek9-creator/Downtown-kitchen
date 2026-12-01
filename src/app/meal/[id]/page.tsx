@@ -8,7 +8,9 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ day?: st
 
 // One lookup per request, shared by metadata and the page.
 const findMeal = cache(async (id: string) => {
-  const { data } = await serverSupabase().from("meals").select("id,name,short").eq("id", id).eq("active", true).maybeSingle();
+  const { data, error } = await serverSupabase().from("meals").select("id,name,short").eq("id", id).eq("active", true).maybeSingle();
+  // A network/database error is not "meal doesn't exist": surface it instead of a 404.
+  if (error) throw new Error(`Couldn't load meal ${id}: ${error.message}`);
   return data as { id: string; name: string; short: string } | null;
 });
 
