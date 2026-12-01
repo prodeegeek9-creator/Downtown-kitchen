@@ -45,6 +45,7 @@ Everything lives in `supabase/` and is already applied to the project:
 | `migrations/…06_contact_phone.sql` | `profiles.phone` is the delivery contact (editable by its owner, digits only) |
 | `migrations/…07_meal_photos.sql` – `…08_more_dishes.sql` | Real photos (`public/meals/*-480/1200.webp`); Banga, Okra, Ewedu, Gbegiri, Abula, Chicken Stew, Akara & Pap |
 | `migrations/…09_featured_combos.sql` | `meals.featured`, `combo` category, three rice + chicken combos |
+| `migrations/…10_proteins_sides_drinks.sql` | Standalone Proteins, Sides and Drinks (own tabs, every weekday); kitchen units `pieces`/`bottles` |
 | `functions/send-otp-whatsapp` | Auth "Send SMS" hook → sends the login code via your WAHA server |
 
 How it's protected:
@@ -77,7 +78,7 @@ How it's protected:
 
 | Screen | Route | Notes |
 | --- | --- | --- |
-| Home | `/` | Featured combos carousel, next orderable day's menu with category tabs (All · Combos · Soups · Rice · …), cutoff countdown, preview of the following day, WhatsApp shortcut |
+| Home | `/` | Featured combos carousel, next orderable day's menu with category tabs (All · Combos · Soups · Rice · Beans, stews & more · Proteins · Sides · Drinks), cutoff countdown, preview of the following day, WhatsApp shortcut |
 | Weekly menu | `/menu?day=YYYY-MM-DD` | Swipeable day strip (next 10 delivery days), closed days marked |
 | Meal details | `/meal/[id]?day=` | Delivery day, size, swallow (plate sizes), proteins, quantity; sticky add bar |
 | Cart | `/cart` | Grouped by delivery day, per-day delivery fee, availability problems flagged inline |

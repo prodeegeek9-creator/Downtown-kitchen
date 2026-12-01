@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type DayKey, addDays, dayKeyOf } from "./dates";
-import type { AddOn, Meal, MealCategory } from "./menu";
+import type { AddOn, Meal, MealCategory, YieldUnit } from "./menu";
 
 /**
  * Everything the UI needs to render menus, loaded from Supabase in one go.
@@ -55,7 +55,7 @@ type SizeRow = {
   detail: string | null;
   price: number;
   includes_swallow: boolean;
-  yield_unit: "L" | "plates";
+  yield_unit: YieldUnit;
   yield_amount: number;
   sort: number;
 };

@@ -1,6 +1,6 @@
 import type { DeliveryWindowId } from "./config";
 import type { DayKey } from "./dates";
-import { type Meal, PROTEINS, SWALLOWS, mealById } from "./menu";
+import { type Meal, PROTEINS, SWALLOWS, type YieldUnit, mealById } from "./menu";
 import type { Delivery, Order } from "./store";
 import { deliveryStatus } from "./tracking";
 
@@ -45,7 +45,7 @@ export type MealPlan = {
   dinner: number;
   sizes: SizeLine[];
   /** Total to cook, e.g. 18.4 L or 32 plates. */
-  yieldTotal: { unit: "L" | "plates"; amount: number };
+  yieldTotal: { unit: YieldUnit; amount: number };
   proteins: { label: string; qty: number }[];
   swallows: { label: string; qty: number }[];
   awaitingPayment: number;
@@ -102,8 +102,11 @@ function bump(list: { label: string; qty: number }[], label: string, qty: number
   else list.push({ label, qty });
 }
 
-export function formatYield(y: { unit: "L" | "plates"; amount: number }) {
-  return y.unit === "L" ? `${(Math.round(y.amount * 10) / 10).toLocaleString()} L` : `${Math.round(y.amount * 10) / 10} plates`;
+export function formatYield(y: { unit: YieldUnit; amount: number }) {
+  const n = Math.round(y.amount * 10) / 10;
+  if (y.unit === "L") return `${n.toLocaleString()} L`;
+  const word = { plates: "plate", pieces: "piece", bottles: "bottle" }[y.unit];
+  return `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 }
 
 export function initials(name: string) {

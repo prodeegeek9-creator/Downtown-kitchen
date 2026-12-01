@@ -39,6 +39,22 @@ export function MealImage({
           decoding="async"
           className="absolute inset-0 size-full object-cover"
         />
+      ) : meal.category === "drink" ? (
+        // Bottle placeholder for drinks
+        <div
+          role="img"
+          aria-label={`${meal.name} (photo coming soon)`}
+          className="absolute inset-0"
+          style={{ background: `radial-gradient(circle at 30% 25%, #fff6e8 0%, #f6e3c8 55%, #ead2b0 100%)` }}
+        >
+          <div className="absolute left-1/2 top-[14%] h-[12%] w-[11%] -translate-x-1/2 rounded-t-md" style={{ background: b }} />
+          <div
+            className="absolute bottom-[10%] left-1/2 h-[62%] w-[30%] -translate-x-1/2 rounded-[30%_30%_14%_14%/18%_18%_10%_10%]"
+            style={{ background: `linear-gradient(90deg, ${b} 0%, ${a} 45%, ${b} 100%)`, boxShadow: "0 6px 14px rgb(43 26 18 / 0.2)" }}
+          />
+          <div className="absolute bottom-[34%] left-1/2 h-[14%] w-[30%] -translate-x-1/2 bg-white/80" />
+          <div className="absolute bottom-[18%] left-[42%] h-[40%] w-[4%] rounded-full bg-white/35" />
+        </div>
       ) : (
         <div
           role="img"

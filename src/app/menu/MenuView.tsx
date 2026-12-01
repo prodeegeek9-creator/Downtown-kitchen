@@ -25,7 +25,7 @@ export function MenuView({ requestedDay }: { requestedDay?: string }) {
             {rel === weekdayLong(day) ? rel : `${rel}, ${weekdayLong(day)}`}
             <span className="ml-2 text-[13px] font-medium text-muted">{dateShort(day)}</span>
           </h2>
-          <p className="text-[13px] text-muted">{meals.length} meals on the menu</p>
+          <p className="text-[13px] text-muted">{meals.length} items on the menu</p>
         </div>
         <CutoffBanner day={day} />
         <CategoryMenu meals={meals} day={day} />

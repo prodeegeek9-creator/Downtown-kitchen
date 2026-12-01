@@ -16,7 +16,7 @@ import {
   weekdayShort,
 } from "@/lib/dates";
 import { cx, naira } from "@/lib/format";
-import { PROTEINS, SWALLOWS, fromPrice, mealById, mealsForDay, portionsLeft, unitPrice } from "@/lib/menu";
+import { PROTEINS, SWALLOWS, fromPrice, hasPriceRange, isExtra, mealById, mealsForDay, portionsLeft, unitPrice } from "@/lib/menu";
 import { useNow, useStore } from "@/lib/store";
 
 function OptionGroup({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
@@ -115,7 +115,7 @@ export function MealView({ mealId, requestedDay }: { mealId: string; requestedDa
               <h1 className="text-page font-extrabold tracking-tight">{meal.name}</h1>
               <p className="mt-1.5 text-[14px] leading-relaxed text-ink-soft">{meal.description}</p>
               <p className="mt-2 text-[17px] font-bold">
-                <span className="text-[12px] font-medium text-muted">from </span>
+                {hasPriceRange(meal) && <span className="text-[12px] font-medium text-muted">from </span>}
                 {naira(fromPrice(meal))}
               </p>
             </header>
@@ -156,17 +156,19 @@ export function MealView({ mealId, requestedDay }: { mealId: string; requestedDa
               )}
             </OptionGroup>
 
-            <OptionGroup title="Size" hint="Required">
-              <div className="grid grid-cols-2 gap-2">
-                {meal.sizes.map((s) => (
-                  <button key={s.id} type="button" className={choice(s.id === sizeId)} onClick={() => setSizeId(s.id)} aria-pressed={s.id === sizeId}>
-                    <span className="block text-[14px] font-bold">{s.label}</span>
-                    {s.detail && <span className="block text-[12px] text-muted">{s.detail}</span>}
-                    <span className="mt-1 block text-[14px] font-semibold text-pepper">{naira(s.price)}</span>
-                  </button>
-                ))}
-              </div>
-            </OptionGroup>
+            {meal.sizes.length > 1 && (
+              <OptionGroup title={isExtra(meal) ? "Choose" : "Size"} hint="Required">
+                <div className="grid grid-cols-2 gap-2">
+                  {meal.sizes.map((s) => (
+                    <button key={s.id} type="button" className={choice(s.id === sizeId)} onClick={() => setSizeId(s.id)} aria-pressed={s.id === sizeId}>
+                      <span className="block text-[14px] font-bold">{s.label}</span>
+                      {s.detail && <span className="block text-[12px] text-muted">{s.detail}</span>}
+                      <span className="mt-1 block text-[14px] font-semibold text-pepper">{naira(s.price)}</span>
+                    </button>
+                  ))}
+                </div>
+              </OptionGroup>
+            )}
 
             {size.includesSwallow && (
               <OptionGroup title="Swallow" hint="1 included">

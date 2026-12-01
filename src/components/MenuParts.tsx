@@ -15,7 +15,7 @@ import {
   weekdayShort,
 } from "@/lib/dates";
 import { cx, naira } from "@/lib/format";
-import { LOW_STOCK, type Meal, fromPrice, portionsLeft } from "@/lib/menu";
+import { LOW_STOCK, type Meal, fromPrice, hasPriceRange, portionsLeft } from "@/lib/menu";
 import { useNow, useStore } from "@/lib/store";
 import { Icon } from "./Icon";
 import { MealImage } from "./MealImage";
@@ -150,7 +150,7 @@ export function MealCard({ meal, day, priority }: { meal: Meal; day: DayKey; pri
         <p className="mt-0.5 line-clamp-2 text-[13px] leading-[18px] text-muted">{meal.short}</p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-1.5">
           <p className="text-[15px] font-bold leading-none">
-            <span className="text-[11px] font-medium text-muted">from </span>
+            {hasPriceRange(meal) && <span className="text-[11px] font-medium text-muted">from </span>}
             {naira(fromPrice(meal))}
           </p>
           {disabled ? (

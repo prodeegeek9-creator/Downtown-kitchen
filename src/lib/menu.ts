@@ -9,7 +9,7 @@ import { type DayKey, weekdayOf } from "./dates";
  * Prices shown here are for display; the server recomputes them on checkout.
  */
 
-export type MealCategory = "combo" | "soup" | "rice" | "other";
+export type MealCategory = "combo" | "soup" | "rice" | "other" | "protein" | "side" | "drink";
 
 /** Display order and labels for the category tabs. */
 export const CATEGORIES: { id: MealCategory; label: string }[] = [
@@ -17,7 +17,15 @@ export const CATEGORIES: { id: MealCategory; label: string }[] = [
   { id: "soup", label: "Soups" },
   { id: "rice", label: "Rice" },
   { id: "other", label: "Beans, stews & more" },
+  { id: "protein", label: "Proteins" },
+  { id: "side", label: "Sides" },
+  { id: "drink", label: "Drinks" },
 ];
+
+/** Add-on style items: picking a variant ("Coke", "Grilled") rather than a portion size. */
+export const isExtra = (m: Meal) => m.category === "protein" || m.category === "side" || m.category === "drink";
+
+export type YieldUnit = "L" | "plates" | "pieces" | "bottles";
 
 /** Group meals by category in tab order (empty categories dropped). */
 export function groupByCategory(meals: Meal[]) {
@@ -32,7 +40,7 @@ export type SizeOption = {
   /** Plate-sized soups come with one swallow the customer picks. */
   includesSwallow?: boolean;
   /** What the kitchen must cook for one of these, for production planning. */
-  yield: { unit: "L" | "plates"; amount: number };
+  yield: { unit: YieldUnit; amount: number };
 };
 
 export type AddOn = { id: string; label: string; price: number };
@@ -104,6 +112,9 @@ export const LOW_STOCK = 8;
 export function fromPrice(meal: Meal) {
   return Math.min(...meal.sizes.map((s) => s.price));
 }
+
+/** True when options cost different amounts (so "from ₦…" is accurate). */
+export const hasPriceRange = (meal: Meal) => new Set(meal.sizes.map((s) => s.price)).size > 1;
 
 export type Selection = {
   sizeId: string;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { type DayKey, dateShort, isOrderable, relativeDayName, upcomingDeliveryDays, weekdayShort } from "@/lib/dates";
 import { cx, naira } from "@/lib/format";
-import { type Meal, type MealCategory, fromPrice, getMeals, groupByCategory, portionsLeft, scheduledIds } from "@/lib/menu";
+import { type Meal, type MealCategory, fromPrice, hasPriceRange, getMeals, groupByCategory, portionsLeft, scheduledIds } from "@/lib/menu";
 import { useNow } from "@/lib/store";
 import { Icon } from "./Icon";
 import { MealImage } from "./MealImage";
@@ -60,7 +60,7 @@ export function FeaturedCarousel() {
               </div>
               <p className="mt-1 flex items-center gap-2 text-[13px]">
                 <span className="font-bold">
-                  <span className="font-medium text-muted">from </span>
+                  {hasPriceRange(meal) && <span className="font-medium text-muted">from </span>}
                   {naira(fromPrice(meal))}
                 </span>
                 <span className="h-3 w-px bg-line" aria-hidden />
