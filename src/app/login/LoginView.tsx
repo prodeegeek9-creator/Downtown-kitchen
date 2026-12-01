@@ -22,7 +22,7 @@ function authMessage(e: unknown, method: Method) {
   if (/rate|too many|security purposes/i.test(msg)) return "Too many attempts. Please wait a minute and try again.";
   if (/expired|invalid|token/i.test(msg))
     return `That code is wrong or has expired. Check ${method === "email" ? "your email" : "WhatsApp"} or request a new one.`;
-  if (/phone.*(disabled|provider)|unsupported phone/i.test(msg)) return "WhatsApp sign-in isn't available right now. Use email instead.";
+  if (/phone.*(disabled|provider)|unsupported phone|hook/i.test(msg)) return "WhatsApp codes aren't available right now. Please use email instead.";
   if (/email.*(disabled|provider)|signups not allowed/i.test(msg)) return "Email sign-in isn't available right now.";
   if (/sending|smtp|send.*email/i.test(msg)) return "We couldn't send the email. Please try again shortly.";
   if (/fetch|network/i.test(msg)) return "Can't reach the server. Check your connection.";

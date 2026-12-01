@@ -21,7 +21,7 @@ import { useNow, useStore } from "@/lib/store";
 
 function OptionGroup({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="min-w-0 space-y-2">{/* fieldsets default to min-width: min-content; let the day chips scroll instead of widening the page */}
       <legend className="flex w-full items-baseline justify-between">
         <span className="text-[15px] font-bold">{title}</span>
         {hint && <span className="text-[12px] text-muted">{hint}</span>}

@@ -17,6 +17,8 @@ export type Catalog = {
   /** Raw per-date changes, so admin can show what was edited. */
   menuDays: { day: DayKey; mealId: string; available: boolean; portions: number | null }[];
   window: { from: DayKey; to: DayKey };
+  /** Card payments / wallet top-ups available (app_settings.simulate_card_payments until Paystack). */
+  cardPayments: boolean;
   loadedAt: number;
 };
 
@@ -28,6 +30,7 @@ export const EMPTY_CATALOG: Catalog = {
   menu: {},
   menuDays: [],
   window: { from: "1970-01-01", to: "1970-01-01" },
+  cardPayments: false,
   loadedAt: 0,
 };
 
@@ -62,7 +65,7 @@ type SizeRow = {
 
 export async function loadCatalog(client: SupabaseClient, now: number): Promise<Catalog> {
   const win = catalogWindow(now);
-  const [meals, sizes, addons, mp, weekly, menuDays, avail] = await Promise.all([
+  const [meals, sizes, addons, mp, weekly, menuDays, avail, settings] = await Promise.all([
     client.from("meals").select("id,name,short,description,category,tone,image,sort,active,featured").order("sort"),
     client.from("meal_sizes").select("*").order("sort"),
     client.from("addons").select("id,kind,label,price,sort").order("sort"),
@@ -70,8 +73,9 @@ export async function loadCatalog(client: SupabaseClient, now: number): Promise<
     client.from("weekly_schedule").select("weekday,meal_id"),
     client.from("menu_days").select("day,meal_id,available,portions").gte("day", win.from).lte("day", win.to),
     client.rpc("menu_window", { p_from: win.from, p_to: win.to }),
+    client.from("app_settings").select("simulate_card_payments").maybeSingle(),
   ]);
-  const err = [meals, sizes, addons, mp, weekly, menuDays, avail].find((r) => r.error)?.error;
+  const err = [meals, sizes, addons, mp, weekly, menuDays, avail, settings].find((r) => r.error)?.error;
   if (err) throw new Error(`Couldn't load the menu: ${err.message}`);
 
   const sizesByMeal = new Map<string, SizeRow[]>();
@@ -114,6 +118,7 @@ export async function loadCatalog(client: SupabaseClient, now: number): Promise<
       portions: r.portions,
     })),
     window: win,
+    cardPayments: !!(settings.data as { simulate_card_payments?: boolean } | null)?.simulate_card_payments,
     loadedAt: Date.now(),
   };
   for (const a of (addons.data ?? []) as { id: string; kind: "protein" | "swallow"; label: string; price: number }[]) {

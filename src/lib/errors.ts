@@ -36,6 +36,10 @@ export function friendlyError(e: unknown): string {
       return "That delivery is already on its way.";
     case "DAY_LOCKED":
       return "That day is locked: ordering has closed.";
+    case "NOT_PAID":
+      return "This order isn't paid yet. Confirm the transfer first.";
+    case "ORDER_EXPIRED":
+      return "This order was released because payment didn't arrive in time.";
     case "FORBIDDEN":
       return "You don't have permission to do that.";
     case "BAD_AMOUNT":

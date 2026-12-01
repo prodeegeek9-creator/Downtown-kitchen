@@ -9,16 +9,27 @@ export type Stop = { order: Order; delivery: Delivery };
 export const deliveryValue = (d: Delivery) => d.fee + d.lines.reduce((s, l) => s + l.unitPrice * l.qty, 0);
 
 /** Every non-cancelled delivery on a day. */
-export function stopsOn(orders: Order[], day: DayKey): Stop[] {
+const isPaid = (o: Order) => o.payment.status === "paid";
+/** Unpaid transfer past its deadline: released, not cooked. */
+const isExpired = (o: Order, now: number) => !isPaid(o) && o.payment.dueAt !== null && now >= o.payment.dueAt;
+
+/** Every live delivery on a day (not cancelled, not expired). Includes unpaid ones. */
+export function stopsOn(orders: Order[], day: DayKey, now: number = Date.now()): Stop[] {
   const out: Stop[] = [];
-  for (const order of orders)
+  for (const order of orders) {
+    if (isExpired(order, now)) continue;
     for (const delivery of order.deliveries) if (delivery.day === day && !delivery.cancelled) out.push({ order, delivery });
+  }
   return out;
 }
 
+/** Live deliveries the kitchen should cook and dispatch: paid only. */
+export const paidStopsOn = (orders: Order[], day: DayKey, now: number = Date.now()) =>
+  stopsOn(orders, day, now).filter((s) => isPaid(s.order));
+
 export function dayStats(orders: Order[], day: DayKey, now: number) {
-  const stops = stopsOn(orders, day);
-  const paid = stops.filter((s) => s.order.payment.status === "paid");
+  const stops = stopsOn(orders, day, now);
+  const paid = stops.filter((s) => isPaid(s.order));
   const delivered = stops.filter((s) => deliveryStatus(s.order, s.delivery, now).stage >= 4);
   const cancelled = orders.flatMap((o) => o.deliveries).filter((d) => d.day === day && d.cancelled).length;
   return {
@@ -26,7 +37,8 @@ export function dayStats(orders: Order[], day: DayKey, now: number) {
     pendingRevenue: stops.filter((s) => s.order.payment.status !== "paid").reduce((s, x) => s + deliveryValue(x.delivery), 0),
     orders: stops.length,
     customers: new Set(stops.map((s) => s.order.customer.id)).size,
-    portions: stops.reduce((s, x) => s + x.delivery.lines.reduce((a, l) => a + l.qty, 0), 0),
+    // Kitchen-relevant portions: paid orders only.
+    portions: paid.reduce((s, x) => s + x.delivery.lines.reduce((a, l) => a + l.qty, 0), 0),
     awaitingTransfer: stops.length - paid.length,
     delivered: delivered.length,
     delayed: stops.filter((s) => deliveryStatus(s.order, s.delivery, now).delayed).length,
@@ -73,6 +85,11 @@ export function productionPlan(orders: Order[], day: DayKey): MealPlan[] {
         };
         plans.set(meal.id, plan);
       }
+      // Unpaid transfers are shown as "awaiting payment" but never added to what gets cooked.
+      if (!isPaid(order)) {
+        plan.awaitingPayment += line.qty;
+        continue;
+      }
       const w: DeliveryWindowId = delivery.window;
       plan.qty += line.qty;
       plan[w] += line.qty;
@@ -80,7 +97,6 @@ export function productionPlan(orders: Order[], day: DayKey): MealPlan[] {
       sl.qty += line.qty;
       sl[w] += line.qty;
       plan.yieldTotal.amount += size.yield.amount * line.qty;
-      if (order.payment.status !== "paid") plan.awaitingPayment += line.qty;
       for (const pid of line.sel.proteinIds) bump(plan.proteins, PROTEINS.find((p) => p.id === pid)?.label ?? pid, line.qty);
       if (size.includesSwallow && line.sel.swallowId)
         bump(plan.swallows, SWALLOWS.find((s) => s.id === line.sel.swallowId)?.label ?? line.sel.swallowId, line.qty);

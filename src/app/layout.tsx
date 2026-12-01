@@ -10,9 +10,21 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 
 export const dynamic = "force-dynamic";
 
+const DESCRIPTION = "Fresh soups, rice and more, prepared daily and delivered across Lagos. Order by 8 PM for tomorrow.";
+
 export const metadata: Metadata = {
   title: { default: "Downtown Cafeteria — Home-style Nigerian meals", template: "%s · Downtown Cafeteria" },
-  description: "Fresh soups, rice and more, prepared daily and delivered across Lagos. Order by 8 PM for tomorrow.",
+  description: DESCRIPTION,
+  // Relative image URLs in metadata resolve against this (set NEXT_PUBLIC_SITE_URL to your domain).
+  metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
+  openGraph: {
+    type: "website",
+    siteName: "Downtown Cafeteria",
+    title: "Downtown Cafeteria — Home-style Nigerian meals",
+    description: DESCRIPTION,
+    images: [{ url: "/meals/hero-900.webp", width: 900, height: 600, alt: "Egusi soup from Downtown Cafeteria" }],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

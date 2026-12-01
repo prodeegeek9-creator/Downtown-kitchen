@@ -38,7 +38,9 @@ export default function CheckoutPage() {
   const router = useRouter();
   const now = useNow();
   const store = useStore();
-  const { cart, hydrated, user, wallet, addresses, address, setAddress, fundWallet, placeOrder } = store;
+  const { cart, hydrated, user, wallet, addresses, address, setAddress, fundWallet, placeOrder, catalog } = store;
+  // Card / top-ups only while the backend allows them (simulated until Paystack is connected).
+  const cardPayments = catalog.cardPayments;
 
   const groups = groupByDay(cart);
   const totals = cartTotals(cart);
@@ -47,6 +49,8 @@ export default function CheckoutPage() {
   const [windows, setWindows] = useState<Record<DayKey, DeliveryWindowId>>({});
   const [method, setMethod] = useState<PaymentMethod>("wallet");
   const [splitWithCard, setSplitWithCard] = useState(true);
+  // One reference per checkout attempt: a double tap or retry returns the same order, never a duplicate.
+  const [clientRef] = useState(() => crypto.randomUUID());
   const [status, setStatus] = useState<"idle" | "processing" | "failed">("idle");
   const [error, setError] = useState<string | null>(null);
   const [funding, setFunding] = useState<number | null>(null);
@@ -70,8 +74,10 @@ export default function CheckoutPage() {
   }
 
   const shortfall = Math.max(0, totals.total - wallet);
+  if (!cardPayments && method === "card") setMethod("wallet");
   const walletShort = method === "wallet" && shortfall > 0;
-  const blocked = hasProblems || !address || (walletShort && !splitWithCard);
+  const canSplit = cardPayments && splitWithCard;
+  const blocked = hasProblems || !address || (walletShort && !canSplit);
 
   const payLabel =
     method === "transfer"
@@ -99,7 +105,7 @@ export default function CheckoutPage() {
     setStatus("processing");
     setError(null);
     try {
-      const orderId = await placeOrder({ windows, method, splitWithCard });
+      const orderId = await placeOrder({ windows, method, splitWithCard: canSplit, clientRef });
       router.push(`/orders/${orderId}?new=1`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -109,8 +115,10 @@ export default function CheckoutPage() {
 
   const methods: { id: PaymentMethod; icon: IconName; title: string; sub: string }[] = [
     { id: "wallet", icon: "wallet", title: "Food wallet", sub: `Balance ${naira(wallet)}` },
-    { id: "card", icon: "card", title: "Card / bank", sub: "Card, bank transfer or USSD via Paystack" },
-    { id: "transfer", icon: "bank", title: "Manual transfer", sub: "Confirmed by our team within 30 mins" },
+    ...(cardPayments
+      ? [{ id: "card" as const, icon: "card" as IconName, title: "Card / bank", sub: "Card, bank transfer or USSD via Paystack" }]
+      : []),
+    { id: "transfer", icon: "bank", title: "Bank transfer", sub: "Pay into our account; confirmed by our team" },
   ];
 
   return (
@@ -223,6 +231,12 @@ export default function CheckoutPage() {
                               Your wallet is <b>{naira(shortfall)}</b> short for this order.
                             </span>
                           </p>
+                          {!cardPayments ? (
+                            <button type="button" onClick={() => setMethod("transfer")} className="btn-secondary min-h-10 w-full text-[13px]">
+                              <Icon name="bank" size={16} /> Pay by bank transfer instead
+                            </button>
+                          ) : (
+                          <>
                           <label className="flex cursor-pointer items-center gap-3 rounded-lg bg-surface p-2.5">
                             <input
                               type="checkbox"
@@ -253,6 +267,8 @@ export default function CheckoutPage() {
                                 ))}
                             </div>
                           </div>
+                          </>
+                          )}
                         </div>
                       )}
 

@@ -88,39 +88,51 @@ export function AdminOrderView({ id }: { id: string }) {
 
                   {st.stage >= 0 && (
                     <>
+                      {st.awaitingPayment ? (
+                        <p className="mt-4 flex items-start gap-2 rounded-xl bg-palm-soft p-3 text-[13px] text-ink">
+                          <Icon name="bank" size={16} className="mt-0.5 shrink-0 text-pepper" />
+                          <span>
+                            Awaiting bank transfer. Confirm the payment (right) before this delivery can be prepared or dispatched.
+                            {p.dueAt && <> Released automatically at {timeOfDay(p.dueAt)} if unpaid.</>}
+                          </span>
+                        </p>
+                      ) : (
+                        <>
                       <p className="mb-2 mt-4 text-[12px] font-semibold uppercase tracking-wide text-muted">Update status</p>
-                      <div className="grid grid-cols-3 gap-2">
-                        {[2, 3, 4].map((stage) => {
-                          const done = st.stage >= stage && !(st.delayed && st.stage === stage);
-                          const isNext = stage === st.stage + 1 || (st.delayed && stage === Math.max(st.stage, 2));
-                          return (
-                            <button
-                              key={stage}
-                              type="button"
-                              disabled={st.stage > stage && !st.delayed}
-                              onClick={() =>
-                                run(
-                                  () => setDeliveryStage(order.id, d.day, stage),
-                                  `#${order.id} marked “${STAGES[stage]}”. The customer’s tracking page shows it.`,
-                                )
-                              }
-                              className={cx(
-                                "flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2 text-[13px] font-semibold disabled:opacity-50",
-                                done
-                                  ? "border-leaf bg-leaf-soft text-leaf"
-                                  : isNext
-                                    ? "border-pepper bg-pepper text-white hover:bg-pepper-dark"
-                                    : "border-line bg-surface hover:border-palm",
-                              )}
-                            >
-                              {done && <Icon name="check" size={14} strokeWidth={3} />}
-                              {STAGES[stage]}
-                            </button>
-                          );
-                        })}
-                      </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {[2, 3, 4].map((stage) => {
+                            const done = st.stage >= stage && !(st.delayed && st.stage === stage);
+                            const isNext = stage === st.stage + 1 || (st.delayed && stage === Math.max(st.stage, 2));
+                            return (
+                              <button
+                                key={stage}
+                                type="button"
+                                disabled={st.stage > stage && !st.delayed}
+                                onClick={() =>
+                                  run(
+                                    () => setDeliveryStage(order.id, d.day, stage),
+                                    `#${order.id} marked “${STAGES[stage]}”. The customer’s tracking page shows it.`,
+                                  )
+                                }
+                                className={cx(
+                                  "flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2 text-[13px] font-semibold disabled:opacity-50",
+                                  done
+                                    ? "border-leaf bg-leaf-soft text-leaf"
+                                    : isNext
+                                      ? "border-pepper bg-pepper text-white hover:bg-pepper-dark"
+                                      : "border-line bg-surface hover:border-palm",
+                                )}
+                              >
+                                {done && <Icon name="check" size={14} strokeWidth={3} />}
+                                {STAGES[stage]}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        </>
+                      )}
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {st.stage < 4 && (
+                        {st.stage < 4 && !st.awaitingPayment && (
                           <button
                             type="button"
                             onClick={() =>

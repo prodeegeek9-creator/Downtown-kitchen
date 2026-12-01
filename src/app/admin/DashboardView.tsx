@@ -36,7 +36,7 @@ export function DashboardView({ requestedDay }: { requestedDay?: string }) {
   if (!hydrated) return <div className="h-96 animate-pulse rounded-card bg-cream-deep" />;
 
   const stats = dayStats(orders, day, now);
-  const plan = productionPlan(orders, day);
+  const plan = productionPlan(orders, day).filter((p) => p.qty > 0); // paid portions only
   const stops = stopsOn(orders, day);
 
   // Last 10 delivery days ending on the selected day.

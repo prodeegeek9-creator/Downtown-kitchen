@@ -67,6 +67,8 @@ export type Order = {
     fromCard: number;
     fromTransfer: number;
     status: "paid" | "awaiting_transfer";
+    /** Bank transfers: pay by this time or the order is released (epoch ms). */
+    dueAt: number | null;
   };
   refunded: number;
 };
@@ -113,7 +115,7 @@ export function cartTotals(cart: CartItem[]) {
 /* ───────────── DB → UI mapping ───────────── */
 
 const ORDER_SELECT =
-  "id,created_at,user_id,address,subtotal,fees,total,payment_method,from_wallet,from_card,from_transfer,payment_status,refunded," +
+  "id,created_at,user_id,address,subtotal,fees,total,payment_method,from_wallet,from_card,from_transfer,payment_status,payment_due_at,refunded," +
   "profiles(full_name,phone)," +
   "deliveries(id,day,window,fee,stage,delayed,cancelled_at,order_lines(meal_id,name,detail,selection,qty,unit_price))";
 
@@ -130,6 +132,7 @@ type OrderRow = {
   from_card: number;
   from_transfer: number;
   payment_status: "paid" | "awaiting_transfer";
+  payment_due_at: string | null;
   refunded: number;
   profiles: { full_name: string; phone: string | null } | null;
   deliveries: {
@@ -179,6 +182,7 @@ function toOrder(r: OrderRow): Order {
       fromCard: r.from_card,
       fromTransfer: r.from_transfer,
       status: r.payment_status,
+      dueAt: r.payment_due_at ? Date.parse(r.payment_due_at) : null,
     },
     refunded: r.refunded,
   };
@@ -197,6 +201,8 @@ type PlaceOrderInput = {
   method: PaymentMethod;
   /** Use wallet balance first and pay the rest by card. */
   splitWithCard: boolean;
+  /** One UUID per checkout attempt: a retried submit returns the same order instead of a duplicate. */
+  clientRef: string;
 };
 
 type NewAddress = { label: string; line: string; area: string; icon: "home" | "office" };
@@ -464,6 +470,7 @@ export function StoreProvider({ initialCatalog, children }: { initialCatalog: Ca
           p_address_id: addressId,
           p_method: input.method,
           p_split_with_card: input.splitWithCard,
+          p_client_ref: input.clientRef,
         }),
       ) as string;
       setCart([]);

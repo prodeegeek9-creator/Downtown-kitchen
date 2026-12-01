@@ -5,7 +5,7 @@ import { useState } from "react";
 import { DayPicker, PageHeader, StageChip, useAdminDay, useRun } from "@/components/admin/AdminShell";
 import { Icon } from "@/components/Icon";
 import { MealImage } from "@/components/MealImage";
-import { type MealPlan, type Stop, formatYield, productionPlan, stopsOn } from "@/lib/admin";
+import { type MealPlan, type Stop, formatYield, paidStopsOn, productionPlan, stopsOn } from "@/lib/admin";
 import { DELIVERY_WINDOWS } from "@/lib/config";
 import { type DayKey, cutoffFor, dateShort, dayKeyOf, describeCutoff, isOrderable, timeOfDay, weekdayLong } from "@/lib/dates";
 import { cx } from "@/lib/format";
@@ -25,8 +25,10 @@ export function KitchenView({ requestedDay, view }: { requestedDay?: string; vie
 
   if (!hydrated) return <div className="h-96 animate-pulse rounded-card bg-cream-deep" />;
 
-  const plan = productionPlan(orders, day);
-  const stops = stopsOn(orders, day);
+  const plan = productionPlan(orders, day).filter((p) => p.qty > 0); // paid portions only
+  // The kitchen cooks and dispatches PAID orders only; unpaid transfers are flagged separately.
+  const stops = paidStopsOn(orders, day, now);
+  const unpaid = stopsOn(orders, day, now).length - stops.length;
   const totals = plan.reduce(
     (t, p) => ({ qty: t.qty + p.qty, lunch: t.lunch + p.lunch, dinner: t.dinner + p.dinner }),
     { qty: 0, lunch: 0, dinner: 0 },
@@ -69,8 +71,19 @@ export function KitchenView({ requestedDay, view }: { requestedDay?: string; vie
         <Summary label="Portions" value={totals.qty} />
         <Summary label="Lunch (12–2 PM)" value={totals.lunch} />
         <Summary label="Dinner (6–8 PM)" value={totals.dinner} />
-        <Summary label="Deliveries" value={stops.length} />
+        <Summary label="Deliveries (paid)" value={stops.length} />
       </div>
+
+      {unpaid > 0 && (
+        <Link
+          href={`/admin/orders?day=${day}&status=awaiting`}
+          className="mb-4 flex items-center gap-2 rounded-xl border border-palm bg-palm-soft px-4 py-3 text-[14px] font-semibold hover:border-pepper print:hidden"
+        >
+          <Icon name="bank" size={18} className="text-pepper" />
+          {unpaid} unpaid {unpaid === 1 ? "order isn't" : "orders aren't"} included. Confirm the transfer to add {unpaid === 1 ? "it" : "them"}.
+          <Icon name="chevronRight" size={16} className="ml-auto text-muted" />
+        </Link>
+      )}
 
       <div className="mb-4 inline-flex rounded-xl bg-cream-deep p-1 print:hidden" role="tablist">
         {(
@@ -132,7 +145,7 @@ function CookCard({ plan: p, day }: { plan: MealPlan; day: DayKey }) {
           <h2 className="text-[17px] font-bold leading-tight">{p.meal.name}</h2>
           <p className="text-[13px] text-muted">
             Cook <b className="text-ink">{formatYield(p.yieldTotal)}</b>
-            {p.awaitingPayment > 0 && <> · incl. {p.awaitingPayment} awaiting payment</>}
+            {p.awaitingPayment > 0 && <> · +{p.awaitingPayment} awaiting payment (not included)</>}
           </p>
         </div>
         <div className="text-right">

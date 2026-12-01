@@ -252,8 +252,16 @@ const STAGE_STYLE = [
   "bg-leaf-soft text-leaf", // delivered
 ];
 
-export function StageChip({ status, className }: { status: Pick<DeliveryStatus, "stage" | "delayed">; className?: string }) {
+export function StageChip({
+  status,
+  className,
+}: {
+  status: Pick<DeliveryStatus, "stage" | "delayed"> & Partial<Pick<DeliveryStatus, "awaitingPayment" | "expired">>;
+  className?: string;
+}) {
+  if (status.expired) return <span className={cx("chip bg-ink/10 text-muted", className)}>Expired (unpaid)</span>;
   if (status.stage === -1) return <span className={cx("chip bg-ink/10 text-muted", className)}>Cancelled</span>;
+  if (status.awaitingPayment) return <span className={cx("chip bg-palm-soft text-pepper-dark", className)}>Awaiting payment</span>;
   if (status.delayed)
     return (
       <span className={cx("chip bg-pepper text-white", className)}>

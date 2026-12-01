@@ -14,7 +14,7 @@ const TOP_UPS = [5000, 10000, 20000];
 
 export default function AccountPage() {
   const router = useRouter();
-  const { hydrated, user, profile, wallet, addresses, isStaff, fundWallet, signOut } = useStore();
+  const { hydrated, user, profile, wallet, addresses, isStaff, fundWallet, signOut, catalog } = useStore();
   const [adding, setAdding] = useState(false);
   const [funding, setFunding] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -75,20 +75,28 @@ export default function AccountPage() {
             </div>
             <Icon name="wallet" size={28} className="text-pepper" />
           </div>
-          <p className="mb-2 mt-3 text-[12px] font-semibold text-ink-soft">Top up</p>
-          <div className="flex flex-wrap gap-2">
-            {TOP_UPS.map((a) => (
-              <button key={a} type="button" disabled={funding !== null} onClick={() => topUp(a)} className="btn-secondary min-h-10 px-4 text-[14px]">
-                {funding === a ? "Adding…" : `+ ${naira(a)}`}
-              </button>
-            ))}
-          </div>
-          {msg && (
-            <p role="status" className="mt-2 text-[13px] font-medium text-ink-soft">
-              {msg}
+          {catalog.cardPayments ? (
+            <>
+              <p className="mb-2 mt-3 text-[12px] font-semibold text-ink-soft">Top up</p>
+              <div className="flex flex-wrap gap-2">
+                {TOP_UPS.map((a) => (
+                  <button key={a} type="button" disabled={funding !== null} onClick={() => topUp(a)} className="btn-secondary min-h-10 px-4 text-[14px]">
+                    {funding === a ? "Adding…" : `+ ${naira(a)}`}
+                  </button>
+                ))}
+              </div>
+              {msg && (
+                <p role="status" className="mt-2 text-[13px] font-medium text-ink-soft">
+                  {msg}
+                </p>
+              )}
+              <p className="mt-2 text-[11px] text-muted">Card top-ups are simulated until Paystack is connected.</p>
+            </>
+          ) : (
+            <p className="mt-2 text-[12px] text-muted">
+              Refunds for cancelled deliveries land here and are used automatically at checkout. Card top-ups are coming soon.
             </p>
           )}
-          <p className="mt-2 text-[11px] text-muted">Card top-ups are simulated until Paystack is connected.</p>
         </section>
 
         <section className="space-y-2">

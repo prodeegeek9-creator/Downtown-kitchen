@@ -46,6 +46,8 @@ Everything lives in `supabase/` and is already applied to the project:
 | `migrations/…07_meal_photos.sql` – `…08_more_dishes.sql` | Real photos (`public/meals/*-480/1200.webp`); Banga, Okra, Ewedu, Gbegiri, Abula, Chicken Stew, Akara & Pap |
 | `migrations/…09_featured_combos.sql` | `meals.featured`, `combo` category, three rice + chicken combos |
 | `migrations/…10_proteins_sides_drinks.sql` | Standalone Proteins, Sides and Drinks (own tabs, every weekday); kitchen units `pieces`/`bottles` |
+| `migrations/…11_payment_integrity.sql` | Transfer payment deadline + automatic expiry (pg_cron, 5 min) and stock release; unpaid-cancel reduces amount due; staff actions on paid deliveries only; idempotent `place_order` (`p_client_ref`) with ordered stock locks; staff-only sales counts; deny-by-default function EXECUTE; 14-day order-ahead |
+| `tests/order_rules.sql` | Business-rule regression suite (18 checks). Run as one statement; it rolls itself back and reports PASS/FAIL |
 | `functions/send-otp-whatsapp` | Auth "Send SMS" hook → sends the login code via your WAHA server |
 
 How it's protected:
@@ -136,12 +138,15 @@ live in `src/app/globals.css`.
 
 ## Not real yet
 
-- **Payments are simulated** (`simulate_card_payments`). Next: Paystack initialize → verify in an edge function
+- **Unpaid bank transfers** must be paid within 2 hours (or by the day's cutoff, if sooner). Until then they are
+  shown as "Awaiting payment", kept out of the cook list and dispatch, and released automatically afterwards.
+- **Payments are simulated** (`simulate_card_payments`). When it is `false`, checkout and the account page hide card
+  payments and wallet top-ups automatically (bank transfer and wallet balance still work). Next: Paystack initialize → verify in an edge function
   (webhook) → mark paid / credit wallet.
 - Order status changes don't send WhatsApp messages yet; customers see them on their tracking page (live).
 - WAHA is unofficial WhatsApp automation: use a dedicated business number; consider the official WhatsApp Cloud API
   as volume grows (only `send-otp-whatsapp` changes).
-- Meal photos use a placeholder; set `meals.image` to a photo URL to show real photography.
+- Proteins, sides and drinks still use placeholder art; add photos to `public/meals/` and set `meals.image`.
 - The cutoff hour / delivery fee also live in `src/lib/config.ts` for display; keep them in sync with `app_settings`.
 - Running in a sandbox that forces an HTTPS proxy? Start the server with `NODE_USE_ENV_PROXY=1` so server-side
   fetches to Supabase use it. Normal hosting (Vercel etc.) doesn't need this.

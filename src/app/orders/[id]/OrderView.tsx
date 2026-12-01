@@ -49,6 +49,7 @@ export function OrderView({ id, isNew }: { id: string; isNew: boolean }) {
   }
 
   const p = order.payment;
+  const expired = p.status === "awaiting_transfer" && p.dueAt !== null && now >= p.dueAt;
   const whatsapp = `https://wa.me/${BUSINESS.whatsappNumber}?text=${encodeURIComponent(`Hi, I need help with order #${order.id}`)}`;
 
   return (
@@ -73,7 +74,19 @@ export function OrderView({ id, isNew }: { id: string; isNew: boolean }) {
         )}
         {!isNew && <h1 className="hidden text-page font-extrabold tracking-tight md:block">Order #{order.id}</h1>}
 
-        {p.status === "awaiting_transfer" && (
+        {p.status === "awaiting_transfer" && expired && (
+          <section className="card space-y-1 border-line p-4">
+            <h2 className="flex items-center gap-2 text-[15px] font-bold">
+              <Icon name="clock" size={18} className="text-muted" /> Payment time ran out
+            </h2>
+            <p className="text-[13px] text-muted">
+              We didn&apos;t receive the transfer in time, so this order was released and won&apos;t be cooked. Nothing was charged.
+              If you already paid, chat with us and we&apos;ll sort it out.
+            </p>
+          </section>
+        )}
+
+        {p.status === "awaiting_transfer" && !expired && p.fromTransfer > 0 && (
           <section className="card space-y-2 border-palm p-4">
             <h2 className="flex items-center gap-2 text-[15px] font-bold">
               <Icon name="bank" size={18} className="text-pepper" /> Transfer {naira(p.fromTransfer)} to confirm
@@ -88,6 +101,12 @@ export function OrderView({ id, isNew }: { id: string; isNew: boolean }) {
               <dt className="text-muted">Reference</dt>
               <dd className="font-semibold">{order.id}</dd>
             </dl>
+            {p.dueAt && (
+              <p className="rounded-lg bg-palm-soft px-3 py-2 text-[13px] font-semibold text-ink">
+                Pay by {timeOfDay(p.dueAt)}
+                {dayKeyOf(p.dueAt) !== dayKeyOf(now) && ` on ${weekdayLong(dayKeyOf(p.dueAt))}`}. Unpaid orders are released after that.
+              </p>
+            )}
             <p className="text-[12px] text-muted">Use the reference so we can match your payment. Our team confirms within 30 minutes.</p>
           </section>
         )}
@@ -121,7 +140,7 @@ export function OrderView({ id, isNew }: { id: string; isNew: boolean }) {
                     st.stage === -1 ? "bg-ink/10 text-ink-soft" : st.stage >= 4 ? "bg-leaf-soft text-leaf" : st.stage >= 2 ? "bg-palm-soft text-pepper-dark" : "bg-pepper-soft text-pepper",
                   )}
                 >
-                  {st.stage === -1 ? "Cancelled" : st.delayed ? "Running late" : STAGES[st.stage]}
+                  {st.expired ? "Released" : st.stage === -1 ? "Cancelled" : st.awaitingPayment ? "Awaiting payment" : st.delayed ? "Running late" : STAGES[st.stage]}
                 </span>
               </header>
               {st.delayed && (
@@ -166,7 +185,13 @@ export function OrderView({ id, isNew }: { id: string; isNew: boolean }) {
                     })}
                   </ol>
                 ) : (
-                  <p className="text-[13px] text-muted">This delivery was cancelled. Any payment for it went back to your food wallet.</p>
+                  <p className="text-[13px] text-muted">
+                    {st.expired
+                      ? "Released because the transfer wasn't received in time. Nothing was charged."
+                      : p.status === "paid"
+                        ? "This delivery was cancelled. The payment for it went back to your food wallet."
+                        : "This delivery was cancelled and taken off the amount due."}
+                  </p>
                 )}
 
                 <div>
@@ -206,7 +231,9 @@ export function OrderView({ id, isNew }: { id: string; isNew: boolean }) {
                                 setNotice(
                                   refund > 0
                                     ? `${weekdayLong(d.day)}'s delivery cancelled. ${naira(refund)} returned to your food wallet.`
-                                    : `${weekdayLong(d.day)}'s delivery cancelled.`,
+                                    : p.status === "awaiting_transfer"
+                                      ? `${weekdayLong(d.day)}'s delivery cancelled. The amount to transfer has been updated.`
+                                      : `${weekdayLong(d.day)}'s delivery cancelled.`,
                                 );
                               } catch (e) {
                                 setNotice(e instanceof Error ? e.message : "Couldn't cancel. Please try again.");

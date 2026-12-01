@@ -17,6 +17,8 @@ export type DeliveryStatus = {
   times: (number | null)[];
   editable: boolean;
   awaitingPayment: boolean;
+  /** Unpaid transfer whose payment deadline passed: released, won't be cooked. */
+  expired: boolean;
 };
 
 /**
@@ -33,12 +35,15 @@ export function deliveryStatus(order: Order, d: Delivery, now: number): Delivery
     atHour(d.day, win.endHour) - 30 * 60_000,
   ];
   const awaitingPayment = order.payment.status === "awaiting_transfer";
-  if (d.cancelled) return { stage: -1, delayed: false, times, editable: false, awaitingPayment };
+  const expired = awaitingPayment && order.payment.dueAt !== null && now >= order.payment.dueAt;
+  if (d.cancelled || expired) return { stage: -1, delayed: false, times, editable: false, awaitingPayment, expired };
+  // Unpaid orders don't move along the timeline until the transfer is confirmed.
+  if (awaitingPayment) return { stage: 0, delayed: false, times, editable: isOrderable(d.day, now), awaitingPayment, expired };
   let clock = 0;
   for (let i = 1; i < times.length; i++) if (now >= times[i]) clock = i;
   // A delay freezes progress where the team left it; otherwise never fall behind the clock.
   const stage = d.delayed ? (d.stage ?? Math.min(clock, 2)) : Math.max(d.stage ?? 0, clock);
-  return { stage, delayed: !!d.delayed && stage < 4, times, editable: isOrderable(d.day, now), awaitingPayment };
+  return { stage, delayed: !!d.delayed && stage < 4, times, editable: isOrderable(d.day, now), awaitingPayment, expired };
 }
 
 export function orderIsUpcoming(order: Order, now: number) {

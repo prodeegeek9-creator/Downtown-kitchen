@@ -124,7 +124,7 @@ export default function HomePage() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[14px] font-bold">Prefer WhatsApp?</span>
-            <span className="block text-[12px] text-muted">Order, repeat or change meals in a chat. Reminder every evening at 6 PM.</span>
+            <span className="block text-[12px] text-muted">Chat with our team to order, change a meal or ask a question.</span>
           </span>
           <Icon name="chevronRight" className="text-muted" />
         </a>
