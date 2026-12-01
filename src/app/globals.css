@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Downtown Kitchen design tokens.
+ * Downtown Cafeteria design tokens.
  * Colours: white page on cool neutral greys, pepper red for actions, palm orange
  * highlights, leaf green for availability/success. ("cream" tokens are the cool
  * light fills; names kept so existing classes keep working.) 4px spacing base (Tailwind default).

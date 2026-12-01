@@ -114,7 +114,7 @@ export default function HomePage() {
         )}
 
         <a
-          href={`https://wa.me/${BUSINESS.whatsappNumber}?text=${encodeURIComponent("Hi Downtown Kitchen, I'd like to order")}`}
+          href={`https://wa.me/${BUSINESS.whatsappNumber}?text=${encodeURIComponent("Hi Downtown Cafeteria, I'd like to order")}`}
           target="_blank"
           rel="noopener noreferrer"
           className="card flex items-center gap-3 p-3 hover:border-leaf"

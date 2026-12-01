@@ -11,7 +11,7 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: { default: "Downtown Kitchen — Home-style Nigerian meals", template: "%s · Downtown Kitchen" },
+  title: { default: "Downtown Cafeteria — Home-style Nigerian meals", template: "%s · Downtown Cafeteria" },
   description: "Fresh soups, rice and more, prepared daily and delivered across Lagos. Order by 8 PM for tomorrow.",
 };
 

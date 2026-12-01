@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin/AdminShell";
 
 export const metadata: Metadata = {
-  title: { default: "Admin", template: "%s · Admin · Downtown Kitchen" },
+  title: { default: "Admin", template: "%s · Admin · Downtown Cafeteria" },
   robots: { index: false },
 };
 

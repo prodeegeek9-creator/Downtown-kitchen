@@ -3,7 +3,7 @@
  * changed in one place (and later moved to admin settings).
  */
 export const BUSINESS = {
-  name: "Downtown Kitchen",
+  name: "Downtown Cafeteria",
   timeZoneOffsetHours: 1, // Africa/Lagos (WAT, no DST)
   /** Ordering for a delivery day closes at this hour (24h) on the previous evening. */
   cutoffHour: 20,
@@ -16,7 +16,7 @@ export const BUSINESS = {
   whatsappNumber: "2348000000000",
   bankTransfer: {
     bank: "Moniepoint MFB",
-    accountName: "Downtown Kitchen Ltd",
+    accountName: "Downtown Cafeteria Ltd",
     accountNumber: "0000000000",
   },
 } as const;

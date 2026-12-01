@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
   if (!/^\d{8,15}$/.test(phone) || !/^\d{4,10}$/.test(otp)) return fail(400, "Invalid phone number or code");
 
   const text =
-    `*${otp}* is your Downtown Kitchen login code.\n\n` +
+    `*${otp}* is your Downtown Cafeteria login code.\n\n` +
     `It expires in a few minutes. Never share this code with anyone, including our staff.`;
 
   try {

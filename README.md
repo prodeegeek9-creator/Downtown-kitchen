@@ -1,4 +1,4 @@
-# Downtown Kitchen
+# Downtown Cafeteria
 
 Home-style Nigerian meals, ordered the evening before and delivered across Lagos.
 
@@ -67,7 +67,7 @@ How it's protected:
 4. Optional for testing without WhatsApp: **Authentication → Sign In / Providers → Phone → Test phone numbers**
    (e.g. `2348000000001=123456`).
 5. **Email codes**: Authentication → Emails → templates *Magic Link* and *Confirm signup*: put the code in the
-   message, e.g. `Your Downtown Kitchen code is {{ .Token }}`. Then Authentication → SMTP → use Resend
+   message, e.g. `Your Downtown Cafeteria code is {{ .Token }}`. Then Authentication → SMTP → use Resend
    (`smtp.resend.com`, port `465`, user `resend`, password = Resend API key, sender on a verified domain).
    Without custom SMTP, Supabase only emails your own team members, a few per hour.
 6. Make yourself admin after your first sign-in (SQL editor):
