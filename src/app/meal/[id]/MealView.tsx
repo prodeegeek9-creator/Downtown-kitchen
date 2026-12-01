@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { MealImage } from "@/components/MealImage";
 import { StockBadge, Stepper } from "@/components/MenuParts";
@@ -42,10 +42,7 @@ export function MealView({ mealId, requestedDay }: { mealId: string; requestedDa
   const now = useNow();
   const { addToCart } = useStore();
 
-  const servingDays = useMemo(
-    () => upcomingDeliveryDays(now).filter((d) => mealsForDay(d).some((m) => m.id === mealId)),
-    [now, mealId],
-  );
+  const servingDays = upcomingDeliveryDays(now).filter((d) => mealsForDay(d).some((m) => m.id === mealId));
   const canOrder = (d: DayKey) => isOrderable(d, now) && portionsLeft(d, mealId) > 0;
   const initialDay =
     (requestedDay && servingDays.includes(requestedDay) && canOrder(requestedDay) && requestedDay) ||

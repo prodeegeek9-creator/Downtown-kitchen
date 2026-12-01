@@ -7,13 +7,13 @@ import { Header, Page } from "@/components/Shell";
 import { BUSINESS, DELIVERY_WINDOWS } from "@/lib/config";
 import { dateShort, dayKeyOf, describeCutoff, relativeDayName, timeOfDay, weekdayLong } from "@/lib/dates";
 import { cx, naira } from "@/lib/format";
-import { useNow, useStore } from "@/lib/store";
+import { ME, useNow, useStore } from "@/lib/store";
 import { STAGES, deliveryStatus } from "@/lib/tracking";
 
 export function OrderView({ id, isNew }: { id: string; isNew: boolean }) {
   const now = useNow();
   const { orders, hydrated, cancelDelivery } = useStore();
-  const order = orders.find((o) => o.id === id);
+  const order = orders.find((o) => o.id === id && o.customer.id === ME.id);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -118,9 +118,15 @@ export function OrderView({ id, isNew }: { id: string; isNew: boolean }) {
                     st.stage === -1 ? "bg-ink/10 text-ink-soft" : st.stage >= 4 ? "bg-leaf-soft text-leaf" : st.stage >= 2 ? "bg-palm-soft text-pepper-dark" : "bg-pepper-soft text-pepper",
                   )}
                 >
-                  {st.stage === -1 ? "Cancelled" : STAGES[st.stage]}
+                  {st.stage === -1 ? "Cancelled" : st.delayed ? "Running late" : STAGES[st.stage]}
                 </span>
               </header>
+              {st.delayed && (
+                <p className="flex items-center gap-2 border-b border-line bg-palm-soft px-4 py-2.5 text-[13px] text-ink">
+                  <Icon name="clock" size={16} className="shrink-0 text-pepper" />
+                  Sorry, this delivery is running late. We&apos;ll message you on WhatsApp with a new time.
+                </p>
+              )}
 
               <div className="grid gap-4 p-4 md:grid-cols-2">
                 {st.stage >= 0 ? (

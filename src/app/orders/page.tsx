@@ -8,7 +8,7 @@ import { Header, Page } from "@/components/Shell";
 import { dateShort, isOrderable, upcomingDeliveryDays, weekdayShort } from "@/lib/dates";
 import { cx, naira } from "@/lib/format";
 import { mealsForDay, portionsLeft } from "@/lib/menu";
-import { type Order, useNow, useStore } from "@/lib/store";
+import { ME, type Order, useNow, useStore } from "@/lib/store";
 import { orderIsUpcoming } from "@/lib/tracking";
 
 type Tab = "upcoming" | "past";
@@ -20,8 +20,9 @@ export default function OrdersPage() {
   const [tab, setTab] = useState<Tab>("upcoming");
   const [repeatMsg, setRepeatMsg] = useState<string | null>(null);
 
-  const upcoming = orders.filter((o) => orderIsUpcoming(o, now));
-  const past = orders.filter((o) => !orderIsUpcoming(o, now));
+  const mine = orders.filter((o) => o.customer.id === ME.id);
+  const upcoming = mine.filter((o) => orderIsUpcoming(o, now));
+  const past = mine.filter((o) => !orderIsUpcoming(o, now));
   const list = tab === "upcoming" ? upcoming : past;
 
   /** Flow C: re-add each meal for the next day it's on the menu, at today's prices. */

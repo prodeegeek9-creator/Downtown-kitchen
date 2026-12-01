@@ -1,8 +1,12 @@
 import { type DayKey, weekdayOf } from "./dates";
 
 /**
- * Seed menu data. Shaped like the future API/DB so screens don't change
- * when the admin "Menu management" module replaces this file.
+ * Seed menu data plus admin overrides. Shaped like the future API/DB so
+ * screens don't change when a real backend replaces this file.
+ *
+ * Overrides (schedule, stock, prices) are edited in /admin/menu and pushed
+ * here by the store via setMenuOverrides(). Everything that reads menu data
+ * goes through getMeals()/mealById()/mealsForDay()/portionsLeft().
  */
 
 export type MealCategory = "soup" | "rice" | "other";
@@ -14,6 +18,8 @@ export type SizeOption = {
   price: number;
   /** Plate-sized soups come with one swallow the customer picks. */
   includesSwallow?: boolean;
+  /** What the kitchen must cook for one of these, for production planning. */
+  yield: { unit: "L" | "plates"; amount: number };
 };
 
 export type AddOn = { id: string; label: string; price: number };
@@ -50,19 +56,19 @@ export const SWALLOWS: AddOn[] = [
 ];
 
 const soupSizes = (plate: number, litre: number): SizeOption[] => [
-  { id: "plate", label: "Plate", detail: "With 1 swallow", price: plate, includesSwallow: true },
-  { id: "1l", label: "1 Litre", detail: "Serves 3–4", price: litre },
-  { id: "2l", label: "2 Litres", detail: "Serves 6–8", price: litre * 2 },
-  { id: "5l", label: "5 Litres", detail: "Family / freezer", price: Math.round(litre * 4.65 / 500) * 500 },
+  { id: "plate", label: "Plate", detail: "With 1 swallow", price: plate, includesSwallow: true, yield: { unit: "L", amount: 0.4 } },
+  { id: "1l", label: "1 Litre", detail: "Serves 3–4", price: litre, yield: { unit: "L", amount: 1 } },
+  { id: "2l", label: "2 Litres", detail: "Serves 6–8", price: litre * 2, yield: { unit: "L", amount: 2 } },
+  { id: "5l", label: "5 Litres", detail: "Family / freezer", price: Math.round(litre * 4.65 / 500) * 500, yield: { unit: "L", amount: 5 } },
 ];
 
 const riceSizes = (regular: number): SizeOption[] => [
-  { id: "regular", label: "Regular", detail: "1 plate", price: regular },
-  { id: "large", label: "Large", detail: "1.5 plates", price: Math.round(regular * 1.5 / 100) * 100 },
-  { id: "1l", label: "1 Litre pack", detail: "Serves 3", price: regular * 3 },
+  { id: "regular", label: "Regular", detail: "1 plate", price: regular, yield: { unit: "plates", amount: 1 } },
+  { id: "large", label: "Large", detail: "1.5 plates", price: Math.round(regular * 1.5 / 100) * 100, yield: { unit: "plates", amount: 1.5 } },
+  { id: "1l", label: "1 Litre pack", detail: "Serves 3", price: regular * 3, yield: { unit: "plates", amount: 3 } },
 ];
 
-export const MEALS: Meal[] = [
+const BASE_MEALS: Meal[] = [
   {
     id: "egusi",
     name: "Egusi Soup",
@@ -159,8 +165,8 @@ export const MEALS: Meal[] = [
       "Honey beans slow-cooked in palm oil and pepper sauce, served with sweet fried plantain.",
     category: "other",
     sizes: [
-      { id: "regular", label: "Regular", detail: "1 plate", price: 2500 },
-      { id: "large", label: "Large", detail: "1.5 plates", price: 3700 },
+      { id: "regular", label: "Regular", detail: "1 plate", price: 2500, yield: { unit: "plates", amount: 1 } },
+      { id: "large", label: "Large", detail: "1.5 plates", price: 3700, yield: { unit: "plates", amount: 1.5 } },
     ],
     proteins: ["fish", "chicken"],
     tone: ["#B4532A", "#E8B04A"],
@@ -173,18 +179,48 @@ export const MEALS: Meal[] = [
       "Light, fiery broth with tender goat meat, scent leaf and pepper-soup spice. Comes with a side of white rice.",
     category: "other",
     sizes: [
-      { id: "bowl", label: "Bowl", detail: "With white rice", price: 5000 },
-      { id: "1l", label: "1 Litre", detail: "Serves 2–3", price: 9500 },
+      { id: "bowl", label: "Bowl", detail: "With white rice", price: 5000, yield: { unit: "L", amount: 0.5 } },
+      { id: "1l", label: "1 Litre", detail: "Serves 2–3", price: 9500, yield: { unit: "L", amount: 1 } },
     ],
     proteins: [],
     tone: ["#A0461F", "#5C2410"],
   },
 ];
 
-export const mealById = (id: string) => MEALS.find((m) => m.id === id);
+/* ───────── Admin overrides ───────── */
+
+export type MenuOverrides = {
+  /** Meal ids served on a specific date, replacing the weekly rotation. */
+  schedule: Record<DayKey, string[]>;
+  /** Portions available, keyed "day:mealId". Replaces the seeded number. */
+  stock: Record<string, number>;
+  /** Price per size, keyed "mealId:sizeId". */
+  prices: Record<string, number>;
+};
+
+export const EMPTY_OVERRIDES: MenuOverrides = { schedule: {}, stock: {}, prices: {} };
+
+let overrides: MenuOverrides = EMPTY_OVERRIDES;
+let mealsCache: { src: MenuOverrides["prices"]; meals: Meal[] } | null = null;
+
+export function setMenuOverrides(next: MenuOverrides) {
+  overrides = next;
+}
+
+export function getMeals(): Meal[] {
+  if (mealsCache?.src === overrides.prices) return mealsCache.meals;
+  const meals = BASE_MEALS.map((m) => ({
+    ...m,
+    sizes: m.sizes.map((s) => ({ ...s, price: overrides.prices[`${m.id}:${s.id}`] ?? s.price })),
+  }));
+  mealsCache = { src: overrides.prices, meals };
+  return meals;
+}
+
+export const mealById = (id: string) => getMeals().find((m) => m.id === id);
 
 /** Rotating weekly schedule by weekday (1 = Monday). */
-const WEEKLY_SCHEDULE: Record<number, string[]> = {
+export const WEEKLY_SCHEDULE: Record<number, string[]> = {
   1: ["egusi", "jollof", "efo-riro", "beans-plantain"],
   2: ["oha", "ogbono", "jollof", "fried-rice", "pepper-soup"],
   3: ["egusi", "afang", "ofada", "beans-plantain"],
@@ -195,19 +231,27 @@ const WEEKLY_SCHEDULE: Record<number, string[]> = {
 };
 
 /** Meals served on a day, available ones first (sold-out sink to the bottom). */
+export function scheduledIds(day: DayKey): string[] {
+  return overrides.schedule[day] ?? WEEKLY_SCHEDULE[weekdayOf(day)] ?? [];
+}
+
 export function mealsForDay(day: DayKey): Meal[] {
-  return (WEEKLY_SCHEDULE[weekdayOf(day)] ?? [])
+  return scheduledIds(day)
     .map((id) => mealById(id)!)
     .filter(Boolean)
     .sort((a, b) => Number(portionsLeft(day, a.id) === 0) - Number(portionsLeft(day, b.id) === 0));
 }
 
 /** Stable pseudo-random portions left per (day, meal) for the demo. */
-export function portionsLeft(day: DayKey, mealId: string): number {
+export function seededPortions(day: DayKey, mealId: string): number {
   let h = 2166136261;
   for (const c of `${day}:${mealId}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   const n = Math.abs(h) % 34;
   return n < 3 ? 0 : n; // ~9% sold out
+}
+
+export function portionsLeft(day: DayKey, mealId: string): number {
+  return overrides.stock[`${day}:${mealId}`] ?? seededPortions(day, mealId);
 }
 
 export const LOW_STOCK = 8;

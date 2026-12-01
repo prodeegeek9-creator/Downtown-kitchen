@@ -1,0 +1,116 @@
+import type { DeliveryWindowId } from "./config";
+import type { DayKey } from "./dates";
+import { type Meal, PROTEINS, SWALLOWS, mealById } from "./menu";
+import type { Delivery, Order } from "./store";
+import { deliveryStatus } from "./tracking";
+
+export type Stop = { order: Order; delivery: Delivery };
+
+export const deliveryValue = (d: Delivery) => d.fee + d.lines.reduce((s, l) => s + l.unitPrice * l.qty, 0);
+
+/** Every non-cancelled delivery on a day. */
+export function stopsOn(orders: Order[], day: DayKey): Stop[] {
+  const out: Stop[] = [];
+  for (const order of orders)
+    for (const delivery of order.deliveries) if (delivery.day === day && !delivery.cancelled) out.push({ order, delivery });
+  return out;
+}
+
+export function dayStats(orders: Order[], day: DayKey, now: number) {
+  const stops = stopsOn(orders, day);
+  const paid = stops.filter((s) => s.order.payment.status === "paid");
+  const delivered = stops.filter((s) => deliveryStatus(s.order, s.delivery, now).stage >= 4);
+  const cancelled = orders.flatMap((o) => o.deliveries).filter((d) => d.day === day && d.cancelled).length;
+  return {
+    revenue: paid.reduce((s, x) => s + deliveryValue(x.delivery), 0),
+    pendingRevenue: stops.filter((s) => s.order.payment.status !== "paid").reduce((s, x) => s + deliveryValue(x.delivery), 0),
+    orders: stops.length,
+    customers: new Set(stops.map((s) => s.order.customer.id)).size,
+    portions: stops.reduce((s, x) => s + x.delivery.lines.reduce((a, l) => a + l.qty, 0), 0),
+    awaitingTransfer: stops.length - paid.length,
+    delivered: delivered.length,
+    delayed: stops.filter((s) => deliveryStatus(s.order, s.delivery, now).delayed).length,
+    cancelled,
+  };
+}
+
+/* ───────── Kitchen production ───────── */
+
+export type SizeLine = { sizeId: string; label: string; qty: number; lunch: number; dinner: number };
+
+export type MealPlan = {
+  meal: Meal;
+  qty: number;
+  lunch: number;
+  dinner: number;
+  sizes: SizeLine[];
+  /** Total to cook, e.g. 18.4 L or 32 plates. */
+  yieldTotal: { unit: "L" | "plates"; amount: number };
+  proteins: { label: string; qty: number }[];
+  swallows: { label: string; qty: number }[];
+  awaitingPayment: number;
+};
+
+export function productionPlan(orders: Order[], day: DayKey): MealPlan[] {
+  const plans = new Map<string, MealPlan>();
+  for (const { order, delivery } of stopsOn(orders, day)) {
+    for (const line of delivery.lines) {
+      const meal = mealById(line.mealId);
+      if (!meal) continue;
+      const size = meal.sizes.find((s) => s.id === line.sel.sizeId) ?? meal.sizes[0];
+      let plan = plans.get(meal.id);
+      if (!plan) {
+        plan = {
+          meal,
+          qty: 0,
+          lunch: 0,
+          dinner: 0,
+          sizes: meal.sizes.map((s) => ({ sizeId: s.id, label: s.label, qty: 0, lunch: 0, dinner: 0 })),
+          yieldTotal: { unit: size.yield.unit, amount: 0 },
+          proteins: [],
+          swallows: [],
+          awaitingPayment: 0,
+        };
+        plans.set(meal.id, plan);
+      }
+      const w: DeliveryWindowId = delivery.window;
+      plan.qty += line.qty;
+      plan[w] += line.qty;
+      const sl = plan.sizes.find((s) => s.sizeId === size.id)!;
+      sl.qty += line.qty;
+      sl[w] += line.qty;
+      plan.yieldTotal.amount += size.yield.amount * line.qty;
+      if (order.payment.status !== "paid") plan.awaitingPayment += line.qty;
+      for (const pid of line.sel.proteinIds) bump(plan.proteins, PROTEINS.find((p) => p.id === pid)?.label ?? pid, line.qty);
+      if (size.includesSwallow && line.sel.swallowId)
+        bump(plan.swallows, SWALLOWS.find((s) => s.id === line.sel.swallowId)?.label ?? line.sel.swallowId, line.qty);
+    }
+  }
+  return [...plans.values()]
+    .map((p) => ({
+      ...p,
+      sizes: p.sizes.filter((s) => s.qty > 0),
+      proteins: p.proteins.sort((a, b) => b.qty - a.qty),
+      swallows: p.swallows.sort((a, b) => b.qty - a.qty),
+    }))
+    .sort((a, b) => b.qty - a.qty);
+}
+
+function bump(list: { label: string; qty: number }[], label: string, qty: number) {
+  const found = list.find((x) => x.label === label);
+  if (found) found.qty += qty;
+  else list.push({ label, qty });
+}
+
+export function formatYield(y: { unit: "L" | "plates"; amount: number }) {
+  return y.unit === "L" ? `${(Math.round(y.amount * 10) / 10).toLocaleString()} L` : `${Math.round(y.amount * 10) / 10} plates`;
+}
+
+export function initials(name: string) {
+  return name
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}

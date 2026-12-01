@@ -108,6 +108,7 @@ export function Header({ title, back }: { title?: string; back?: string }) {
 
 export function BottomNav() {
   const pathname = usePathname();
+  if (pathname.startsWith("/admin")) return null;
   return (
     <nav
       aria-label="Main"

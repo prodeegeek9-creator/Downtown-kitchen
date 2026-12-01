@@ -12,6 +12,7 @@ function atHour(day: string, hour: number) {
 
 export type DeliveryStatus = {
   stage: number; // index into STAGES, -1 = cancelled
+  delayed: boolean;
   /** Timestamp each stage was (or will be) reached. */
   times: (number | null)[];
   editable: boolean;
@@ -19,8 +20,8 @@ export type DeliveryStatus = {
 };
 
 /**
- * Demo status derived from the clock. In production this comes from the
- * kitchen/delivery modules in the admin dashboard.
+ * Stage set by the admin team when present; otherwise a clock-based estimate
+ * (so demo data moves along on its own). Stages never go backwards.
  */
 export function deliveryStatus(order: Order, d: Delivery, now: number): DeliveryStatus {
   const win = DELIVERY_WINDOWS.find((w) => w.id === d.window) ?? DELIVERY_WINDOWS[0];
@@ -32,10 +33,12 @@ export function deliveryStatus(order: Order, d: Delivery, now: number): Delivery
     atHour(d.day, win.endHour) - 30 * 60_000,
   ];
   const awaitingPayment = order.payment.status === "awaiting_transfer";
-  if (d.cancelled) return { stage: -1, times, editable: false, awaitingPayment };
-  let stage = 0;
-  for (let i = 1; i < times.length; i++) if (now >= times[i]) stage = i;
-  return { stage, times, editable: isOrderable(d.day, now), awaitingPayment };
+  if (d.cancelled) return { stage: -1, delayed: false, times, editable: false, awaitingPayment };
+  let clock = 0;
+  for (let i = 1; i < times.length; i++) if (now >= times[i]) clock = i;
+  // A delay freezes progress where the team left it; otherwise never fall behind the clock.
+  const stage = d.delayed ? (d.stage ?? Math.min(clock, 2)) : Math.max(d.stage ?? 0, clock);
+  return { stage, delayed: !!d.delayed && stage < 4, times, editable: isOrderable(d.day, now), awaitingPayment };
 }
 
 export function orderIsUpcoming(order: Order, now: number) {

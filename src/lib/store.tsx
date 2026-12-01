@@ -3,7 +3,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BUSINESS, type DeliveryWindowId } from "./config";
 import { type DayKey, isOrderable } from "./dates";
-import { describeSelection, mealById, portionsLeft, type Selection, unitPrice } from "./menu";
+import { generateDemoOrders } from "./demo";
+import {
+  EMPTY_OVERRIDES,
+  type MenuOverrides,
+  describeSelection,
+  mealById,
+  portionsLeft,
+  scheduledIds,
+  type Selection,
+  setMenuOverrides,
+  unitPrice,
+} from "./menu";
 
 /* ───────────── Clock ───────────── */
 
@@ -44,11 +55,22 @@ export type Delivery = {
   lines: OrderLine[];
   fee: number;
   cancelled?: boolean;
+  /** Stage set by the kitchen/dispatch team; otherwise derived from the clock. */
+  stage?: number;
+  delayed?: boolean;
 };
+
+export type Customer = { id: string; name: string; phone: string; area: string };
+
+/** The signed-in customer in this demo. */
+export const ME: Customer = { id: "me", name: "Oluwafemi Peters", phone: "+234 803 123 4567", area: "Lekki Phase 1" };
+
+export type PrepStatus = "todo" | "cooking" | "ready";
 
 export type Order = {
   id: string;
   createdAt: number;
+  customer: Customer;
   address: Address;
   deliveries: Delivery[];
   subtotal: number;
@@ -71,6 +93,11 @@ type State = {
   addresses: Address[];
   addressId: string;
   orderSeq: number;
+  /** Admin: menu schedule, stock and price overrides. */
+  menu: MenuOverrides;
+  /** Admin: kitchen prep status, keyed "day:mealId". */
+  prep: Record<string, PrepStatus>;
+  demoSeeded: boolean;
 };
 
 const INITIAL: State = {
@@ -83,9 +110,19 @@ const INITIAL: State = {
   ],
   addressId: "home",
   orderSeq: 10428,
+  menu: EMPTY_OVERRIDES,
+  prep: {},
+  demoSeeded: false,
 };
 
 const STORAGE_KEY = "dk-state-v1";
+
+function withDemo(s: State, now: number): State {
+  const mine = s.orders.filter((o) => o.customer.id === ME.id);
+  const demo = generateDemoOrders(now, 10001);
+  const lastDemo = demo.length ? Number(demo[demo.length - 1].id.slice(3)) : 10000;
+  return { ...s, orders: [...mine, ...demo], orderSeq: Math.max(s.orderSeq, lastDemo + 1), demoSeeded: true };
+}
 
 /* ───────────── Helpers ───────────── */
 
@@ -97,6 +134,7 @@ export function cartKey(mealId: string, day: DayKey, sel: Selection) {
 export function lineProblem(item: CartItem, now: number): string | null {
   if (!mealById(item.mealId)) return "No longer on the menu";
   if (!isOrderable(item.day, now)) return "Ordering for this day has closed";
+  if (!scheduledIds(item.day).includes(item.mealId)) return "No longer on this day's menu";
   const left = portionsLeft(item.day, item.mealId);
   if (left === 0) return "Sold out";
   if (item.qty > left) return `Only ${left} left`;
@@ -142,6 +180,15 @@ type Store = State & {
   fundWallet: (amount: number) => void;
   placeOrder: (input: PlaceOrderInput) => Order;
   cancelDelivery: (orderId: string, day: DayKey) => number;
+  /* Admin */
+  setDeliveryStage: (orderId: string, day: DayKey, stage: number) => void;
+  setDelayed: (orderId: string, day: DayKey, delayed: boolean) => void;
+  confirmTransfer: (orderId: string) => void;
+  setMealOnDay: (day: DayKey, mealId: string, on: boolean) => void;
+  setStock: (day: DayKey, mealId: string, portions: number | null) => void;
+  setPrice: (mealId: string, sizeId: string, price: number | null) => void;
+  setPrep: (day: DayKey, mealId: string, status: PrepStatus) => void;
+  resetDemo: () => void;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -150,13 +197,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(INITIAL);
   const [hydrated, setHydrated] = useState(false);
 
+  // Menu reads go through module-level overrides; keep them in sync each render.
+  setMenuOverrides(state.menu);
+
   useEffect(() => {
+    let loaded = INITIAL;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setState({ ...INITIAL, ...JSON.parse(raw) });
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<State>;
+        loaded = {
+          ...INITIAL,
+          ...parsed,
+          menu: { ...EMPTY_OVERRIDES, ...parsed.menu },
+          // Orders saved before customers existed belong to the signed-in user.
+          orders: (parsed.orders ?? []).map((o) => ({ ...o, customer: o.customer ?? ME })),
+        };
+      }
     } catch {
       /* private mode or corrupt data: start fresh */
     }
+    setMenuOverrides(loaded.menu);
+    setState(loaded.demoSeeded ? loaded : withDemo(loaded, Date.now()));
     setHydrated(true);
   }, []);
 
@@ -215,6 +277,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const order: Order = {
         id: `DK-${state.orderSeq}`,
         createdAt: Date.now(),
+        customer: ME,
         address,
         deliveries: groupByDay(state.cart).map(({ day, items }) => ({
           day,
@@ -250,7 +313,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [state],
   );
 
-  /** Cancels one day's delivery; paid money for it goes back to the wallet. */
+  /** Cancels one day's delivery; paid money for it goes back to the customer's wallet. */
   const cancelDelivery = useCallback(
     (orderId: string, day: DayKey) => {
       const order = state.orders.find((o) => o.id === orderId);
@@ -260,7 +323,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         order.payment.status === "paid" ? delivery.fee + delivery.lines.reduce((s, l) => s + l.unitPrice * l.qty, 0) : 0;
       setState((s) => ({
         ...s,
-        wallet: s.wallet + amount,
+        wallet: order.customer.id === ME.id ? s.wallet + amount : s.wallet,
         orders: s.orders.map((o) =>
           o.id !== orderId
             ? o
@@ -276,6 +339,68 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [state.orders],
   );
 
+  /* ───── Admin actions ───── */
+
+  const patchDelivery = useCallback((orderId: string, day: DayKey, patch: Partial<Delivery>) => {
+    setState((s) => ({
+      ...s,
+      orders: s.orders.map((o) =>
+        o.id !== orderId ? o : { ...o, deliveries: o.deliveries.map((d) => (d.day === day ? { ...d, ...patch } : d)) },
+      ),
+    }));
+  }, []);
+
+  const setDeliveryStage = useCallback(
+    (orderId: string, day: DayKey, stage: number) => patchDelivery(orderId, day, { stage, delayed: false }),
+    [patchDelivery],
+  );
+  const setDelayed = useCallback(
+    (orderId: string, day: DayKey, delayed: boolean) => patchDelivery(orderId, day, { delayed }),
+    [patchDelivery],
+  );
+
+  const confirmTransfer = useCallback((orderId: string) => {
+    setState((s) => ({
+      ...s,
+      orders: s.orders.map((o) => (o.id === orderId ? { ...o, payment: { ...o.payment, status: "paid" } } : o)),
+    }));
+  }, []);
+
+  const setMealOnDay = useCallback((day: DayKey, mealId: string, on: boolean) => {
+    setState((s) => {
+      setMenuOverrides(s.menu);
+      const current = scheduledIds(day);
+      const next = on ? [...new Set([...current, mealId])] : current.filter((id) => id !== mealId);
+      return { ...s, menu: { ...s.menu, schedule: { ...s.menu.schedule, [day]: next } } };
+    });
+  }, []);
+
+  const setStock = useCallback((day: DayKey, mealId: string, portions: number | null) => {
+    setState((s) => {
+      const stock = { ...s.menu.stock };
+      if (portions === null) delete stock[`${day}:${mealId}`];
+      else stock[`${day}:${mealId}`] = Math.max(0, Math.round(portions));
+      return { ...s, menu: { ...s.menu, stock } };
+    });
+  }, []);
+
+  const setPrice = useCallback((mealId: string, sizeId: string, price: number | null) => {
+    setState((s) => {
+      const prices = { ...s.menu.prices };
+      if (price === null) delete prices[`${mealId}:${sizeId}`];
+      else prices[`${mealId}:${sizeId}`] = Math.max(0, Math.round(price));
+      return { ...s, menu: { ...s.menu, prices } };
+    });
+  }, []);
+
+  const setPrep = useCallback((day: DayKey, mealId: string, status: PrepStatus) => {
+    setState((s) => ({ ...s, prep: { ...s.prep, [`${day}:${mealId}`]: status } }));
+  }, []);
+
+  const resetDemo = useCallback(() => {
+    setState((s) => withDemo({ ...s, menu: EMPTY_OVERRIDES, prep: {} }, Date.now()));
+  }, []);
+
   const value = useMemo<Store>(
     () => ({
       ...state,
@@ -288,8 +413,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       fundWallet,
       placeOrder,
       cancelDelivery,
+      setDeliveryStage,
+      setDelayed,
+      confirmTransfer,
+      setMealOnDay,
+      setStock,
+      setPrice,
+      setPrep,
+      resetDemo,
     }),
-    [state, hydrated, addToCart, setQty, removeItem, setAddress, fundWallet, placeOrder, cancelDelivery],
+    [
+      state,
+      hydrated,
+      addToCart,
+      setQty,
+      removeItem,
+      setAddress,
+      fundWallet,
+      placeOrder,
+      cancelDelivery,
+      setDeliveryStage,
+      setDelayed,
+      confirmTransfer,
+      setMealOnDay,
+      setStock,
+      setPrice,
+      setPrep,
+      resetDemo,
+    ],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
