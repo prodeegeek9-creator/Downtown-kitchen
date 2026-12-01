@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { type DayKey, addDays, dateShort, dayKeyOf, isDeliveryDay, weekdayLong } from "@/lib/dates";
 import { cx } from "@/lib/format";
@@ -20,8 +20,7 @@ const isActive = (href: string, path: string) => (href === "/admin" ? path === "
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { resetDemo } = useStore();
-  const [confirmReset, setConfirmReset] = useState(false);
+  const { authReady, user, profile, hydrated, isStaff, signOut } = useStore();
 
   return (
     <div className="min-h-screen bg-cream lg:pl-60 print:bg-white print:pl-0">
@@ -57,33 +56,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <Link href="/" className="flex h-10 items-center gap-3 rounded-xl px-3 text-white/70 hover:bg-white/5 hover:text-white">
             <Icon name="bag" size={16} /> View customer site
           </Link>
-          {confirmReset ? (
-            <div className="rounded-xl bg-white/5 p-3">
-              <p className="text-white/80">Regenerate demo orders and clear menu changes?</p>
-              <div className="mt-2 flex gap-2">
-                <button
-                  type="button"
-                  className="h-9 flex-1 rounded-lg bg-pepper font-semibold"
-                  onClick={() => {
-                    resetDemo();
-                    setConfirmReset(false);
-                  }}
-                >
-                  Reset
-                </button>
-                <button type="button" className="h-9 flex-1 rounded-lg bg-white/10 font-semibold" onClick={() => setConfirmReset(false)}>
-                  Cancel
-                </button>
-              </div>
+          {profile && (
+            <div className="flex items-center gap-2 px-3 py-2">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-white/80">{profile.fullName || "Staff"}</span>
+                <span className="block text-[11px] uppercase tracking-wide text-white/40">{profile.role}</span>
+              </span>
+              <button type="button" onClick={() => signOut()} className="rounded-lg px-2 py-1 text-white/60 hover:bg-white/5 hover:text-white">
+                Sign out
+              </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-white/50 hover:bg-white/5 hover:text-white"
-            >
-              <Icon name="repeat" size={16} /> Reset demo data
-            </button>
           )}
         </div>
       </aside>
@@ -117,7 +99,91 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-5 md:px-6 lg:px-8 lg:py-7 print:max-w-none print:p-0">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 py-5 md:px-6 lg:px-8 lg:py-7 print:max-w-none print:p-0">
+        {!authReady || (user && !hydrated) ? (
+          <div className="h-96 animate-pulse rounded-card bg-cream-deep" />
+        ) : !user ? (
+          <AccessCard title="Staff sign-in" body="Sign in with the WhatsApp number on your staff account.">
+            <Link href={`/login?next=${encodeURIComponent(path)}`} className="btn-primary mt-5 w-full">
+              Sign in with WhatsApp
+            </Link>
+          </AccessCard>
+        ) : !isStaff ? (
+          <AccessCard
+            title="No staff access"
+            body={`${profile?.phone ? `+${profile.phone.replace(/^\+/, "")}` : "This account"} isn't a staff account. Ask the owner to give you access, then reload this page.`}
+          >
+            <button type="button" onClick={() => signOut()} className="btn-secondary mt-5 w-full">
+              Sign out
+            </button>
+          </AccessCard>
+        ) : (
+          <RunnerProvider>{children}</RunnerProvider>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/* ───────── Action runner + toast (errors from the server are always shown) ───────── */
+
+type Toast = { id: number; text: string; tone: "ok" | "error" };
+const RunnerContext = createContext<(fn: () => Promise<unknown>, ok?: string) => Promise<boolean>>(async () => false);
+
+/** Run an admin action; shows the success message or the server's error. Returns true on success. */
+export const useRun = () => useContext(RunnerContext);
+
+function RunnerProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const seq = useRef(0);
+  const push = useCallback((text: string, tone: Toast["tone"]) => {
+    const id = ++seq.current;
+    setToasts((t) => [...t.slice(-2), { id, text, tone }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === "error" ? 6000 : 3000);
+  }, []);
+  const run = useCallback(
+    async (fn: () => Promise<unknown>, ok?: string) => {
+      try {
+        await fn();
+        if (ok) push(ok, "ok");
+        return true;
+      } catch (e) {
+        push(e instanceof Error ? e.message : "Something went wrong.", "error");
+        return false;
+      }
+    },
+    [push],
+  );
+  return (
+    <RunnerContext.Provider value={run}>
+      {children}
+      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-center gap-2 lg:left-64 print:hidden" aria-live="polite">
+        {toasts.map((t) => (
+          <p
+            key={t.id}
+            role={t.tone === "error" ? "alert" : "status"}
+            className={cx(
+              "pointer-events-auto max-w-md rounded-xl px-4 py-2.5 text-[13px] font-semibold shadow-lg",
+              t.tone === "error" ? "bg-pepper text-white" : "bg-night text-white",
+            )}
+          >
+            {t.text}
+          </p>
+        ))}
+      </div>
+    </RunnerContext.Provider>
+  );
+}
+
+function AccessCard({ title, body, children }: { title: string; body: string; children: ReactNode }) {
+  return (
+    <div className="card mx-auto mt-10 max-w-md p-8 text-center">
+      <span className="mx-auto grid size-14 place-items-center rounded-full bg-pepper-soft text-pepper">
+        <Icon name="user" size={26} />
+      </span>
+      <h1 className="mt-4 text-section font-bold">{title}</h1>
+      <p className="mt-1 text-[14px] text-muted">{body}</p>
+      {children}
     </div>
   );
 }

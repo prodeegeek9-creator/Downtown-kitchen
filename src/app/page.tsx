@@ -8,7 +8,7 @@ import { CartBar, Header, Page } from "@/components/Shell";
 import { BUSINESS } from "@/lib/config";
 import { dateShort, dayKeyOf, nextOrderableDay, relativeDayName, upcomingDeliveryDays, weekdayLong } from "@/lib/dates";
 import { mealsForDay } from "@/lib/menu";
-import { ME, useNow, useStore } from "@/lib/store";
+import { useNow, useStore } from "@/lib/store";
 
 export default function HomePage() {
   const now = useNow();
@@ -19,7 +19,7 @@ export default function HomePage() {
   const meals = mealsForDay(orderDay);
   const today = dayKeyOf(now);
   const todaysDelivery = hydrated
-    ? orders.find((o) => o.customer.id === ME.id && o.deliveries.some((d) => d.day === today && !d.cancelled))
+    ? orders.find((o) => o.deliveries.some((d) => d.day === today && !d.cancelled))
     : undefined;
 
   return (

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { BottomNav } from "@/components/Shell";
+import { EMPTY_CATALOG, loadCatalog } from "@/lib/catalog";
 import { NowProvider, StoreProvider } from "@/lib/store";
+import { serverSupabase } from "@/lib/supabase";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
@@ -20,12 +22,15 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const now = Date.now();
+  // Menu is public: render it on the server so the first paint already has food on it.
+  const catalog = await loadCatalog(serverSupabase(), now).catch(() => EMPTY_CATALOG);
   return (
     <html lang="en-NG" className={jakarta.variable}>
       <body>
-        <NowProvider initialNow={Date.now()}>
-          <StoreProvider>
+        <NowProvider initialNow={now}>
+          <StoreProvider initialCatalog={catalog}>
             {children}
             <BottomNav />
           </StoreProvider>

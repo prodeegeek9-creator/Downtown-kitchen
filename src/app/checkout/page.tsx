@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
-import { Header, Page } from "@/components/Shell";
+import { AddressForm } from "@/components/AddressForm";
+import { Header, Page, SignInPrompt } from "@/components/Shell";
 import { BUSINESS, DELIVERY_WINDOWS, type DeliveryWindowId } from "@/lib/config";
 import { type DayKey, dateShort, relativeDayName, weekdayLong } from "@/lib/dates";
 import { cx, naira } from "@/lib/format";
@@ -37,7 +38,7 @@ export default function CheckoutPage() {
   const router = useRouter();
   const now = useNow();
   const store = useStore();
-  const { cart, hydrated, wallet, addresses, address, setAddress, fundWallet, placeOrder } = store;
+  const { cart, hydrated, user, wallet, addresses, address, setAddress, fundWallet, placeOrder } = store;
 
   const groups = groupByDay(cart);
   const totals = cartTotals(cart);
@@ -47,11 +48,15 @@ export default function CheckoutPage() {
   const [method, setMethod] = useState<PaymentMethod>("wallet");
   const [splitWithCard, setSplitWithCard] = useState(true);
   const [status, setStatus] = useState<"idle" | "processing" | "failed">("idle");
+  const [error, setError] = useState<string | null>(null);
   const [funding, setFunding] = useState<number | null>(null);
+  const [addingAddress, setAddingAddress] = useState(false);
 
   useEffect(() => {
     if (hydrated && cart.length === 0 && status === "idle") router.replace("/cart");
   }, [hydrated, cart.length, status, router]);
+
+  if (hydrated && !user) return <SignInPrompt next="/checkout" title="Sign in to check out" />;
 
   if (!hydrated || cart.length === 0) {
     return (
@@ -66,7 +71,7 @@ export default function CheckoutPage() {
 
   const shortfall = Math.max(0, totals.total - wallet);
   const walletShort = method === "wallet" && shortfall > 0;
-  const blocked = hasProblems || (walletShort && !splitWithCard);
+  const blocked = hasProblems || !address || (walletShort && !splitWithCard);
 
   const payLabel =
     method === "transfer"
@@ -77,21 +82,27 @@ export default function CheckoutPage() {
           ? `Pay ${naira(wallet)} wallet + ${naira(shortfall)} card`
           : `Pay ${naira(totals.total)} from wallet`;
 
+  // Card payments are simulated server-side until Paystack is integrated (app_settings.simulate_card_payments).
   const onFund = async (amount: number) => {
     setFunding(amount);
-    await new Promise((r) => setTimeout(r, 900)); // Paystack popup goes here
-    fundWallet(amount);
-    setFunding(null);
+    setError(null);
+    try {
+      await fundWallet(amount);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Top-up failed.");
+    } finally {
+      setFunding(null);
+    }
   };
 
   const onConfirm = async () => {
     setStatus("processing");
-    // Simulated gateway round-trip. Real build: init Paystack → verify on server → create order.
-    await new Promise((r) => setTimeout(r, 1200));
+    setError(null);
     try {
-      const order = placeOrder({ windows, method, splitWithCard });
-      router.push(`/orders/${order.id}?new=1`);
-    } catch {
+      const orderId = await placeOrder({ windows, method, splitWithCard });
+      router.push(`/orders/${orderId}?new=1`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
       setStatus("failed"); // cart stays intact
     }
   };
@@ -110,27 +121,38 @@ export default function CheckoutPage() {
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
           <div className="space-y-6">
             <Section n={1} title="Deliver to">
-              <div className="grid gap-2 sm:grid-cols-2">
-                {addresses.map((a) => (
+              {addresses.length === 0 || addingAddress ? (
+                <AddressForm onDone={() => setAddingAddress(false)} onCancel={addresses.length ? () => setAddingAddress(false) : undefined} />
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {addresses.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => setAddress(a.id)}
+                      aria-pressed={a.id === address?.id}
+                      className={cx(
+                        "card flex items-start gap-3 p-3 text-left",
+                        a.id === address?.id ? "border-pepper ring-1 ring-pepper" : "hover:border-palm",
+                      )}
+                    >
+                      <Icon name={a.icon === "home" ? "home" : "building"} className="mt-0.5 shrink-0 text-pepper" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-bold">{a.label}</span>
+                        <span className="block text-[13px] text-muted">{a.line}</span>
+                      </span>
+                      <Radio on={a.id === address?.id} />
+                    </button>
+                  ))}
                   <button
-                    key={a.id}
                     type="button"
-                    onClick={() => setAddress(a.id)}
-                    aria-pressed={a.id === address.id}
-                    className={cx(
-                      "card flex items-start gap-3 p-3 text-left",
-                      a.id === address.id ? "border-pepper ring-1 ring-pepper" : "hover:border-palm",
-                    )}
+                    onClick={() => setAddingAddress(true)}
+                    className="flex min-h-[64px] items-center justify-center gap-2 rounded-card border border-dashed border-line text-[14px] font-semibold text-pepper hover:border-pepper"
                   >
-                    <Icon name={a.icon === "home" ? "home" : "building"} className="mt-0.5 shrink-0 text-pepper" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-bold">{a.label}</span>
-                      <span className="block text-[13px] text-muted">{a.line}</span>
-                    </span>
-                    <Radio on={a.id === address.id} />
+                    <Icon name="plus" size={16} /> Add address
                   </button>
-                ))}
-              </div>
+                </div>
+              )}
             </Section>
 
             <Section n={2} title="Delivery time">
@@ -281,9 +303,9 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {status === "failed" && (
+              {error && (
                 <p role="alert" className="rounded-lg bg-pepper-soft p-2.5 text-[13px] font-medium text-pepper-dark">
-                  Payment didn&apos;t go through. Your cart is saved. Try again or choose another method.
+                  {error} Your cart is saved.
                 </p>
               )}
               {hasProblems && (

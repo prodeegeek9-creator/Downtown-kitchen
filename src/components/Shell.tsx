@@ -46,13 +46,50 @@ function CartCount({ className }: { className?: string }) {
   );
 }
 
+/** Wallet balance (links to account) when signed in; "Sign in" otherwise. */
 export function WalletChip() {
-  const { wallet, hydrated } = useStore();
+  const { wallet, hydrated, user, authReady } = useStore();
+  const pathname = usePathname();
+  if (authReady && !user) {
+    return (
+      <Link
+        href={`/login?next=${encodeURIComponent(pathname)}`}
+        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-pepper px-3.5 text-[13px] font-semibold text-white hover:bg-pepper-dark"
+      >
+        <Icon name="user" size={16} /> Sign in
+      </Link>
+    );
+  }
   return (
-    <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] font-semibold">
+    <Link
+      href="/account"
+      aria-label="Account and wallet"
+      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] font-semibold hover:border-palm"
+    >
       <Icon name="wallet" size={16} className="text-pepper" />
       <span className={cx(!hydrated && "opacity-0")}>{naira(wallet)}</span>
-    </span>
+    </Link>
+  );
+}
+
+/** Shown on pages that need an account. */
+export function SignInPrompt({ next, title = "Sign in to continue" }: { next: string; title?: string }) {
+  return (
+    <>
+      <Header title={title} />
+      <Page className="pt-6">
+        <div className="card mx-auto max-w-md p-8 text-center">
+          <span className="mx-auto grid size-14 place-items-center rounded-full bg-[#25D366]/15 text-[#128C4B]">
+            <Icon name="whatsapp" size={28} />
+          </span>
+          <h1 className="mt-4 text-section font-bold">{title}</h1>
+          <p className="mt-1 text-[14px] text-muted">We&apos;ll send a 6-digit code to your WhatsApp. No password needed.</p>
+          <Link href={`/login?next=${encodeURIComponent(next)}`} className="btn-primary mt-5 w-full">
+            Sign in with WhatsApp
+          </Link>
+        </div>
+      </Page>
+    </>
   );
 }
 

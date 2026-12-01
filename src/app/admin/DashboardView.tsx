@@ -31,7 +31,7 @@ export function DashboardView({ requestedDay }: { requestedDay?: string }) {
   const now = useNow();
   const router = useRouter();
   const day = useAdminDay(requestedDay);
-  const { orders, prep, hydrated } = useStore();
+  const { adminOrders: orders, prep, adminReady: hydrated } = useStore();
 
   if (!hydrated) return <div className="h-96 animate-pulse rounded-card bg-cream-deep" />;
 

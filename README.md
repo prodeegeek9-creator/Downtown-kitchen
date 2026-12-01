@@ -2,15 +2,50 @@
 
 Home-style Nigerian meals, ordered the evening before and delivered across Lagos.
 
-This repo holds the **customer ordering journey** and the **admin / kitchen operations** screens as a working,
-mobile-first web app. It doubles as the clickable prototype for usability testing: real code, seeded data,
-payments simulated. Customer site at `/`, admin at `/admin`.
+Mobile-first Next.js app with a **Supabase** backend: customer ordering at `/`, kitchen admin at `/admin`,
+WhatsApp-code login, server-enforced prices/stock/cutoffs, wallet ledger and live updates.
+Card payments and wallet top-ups are still **simulated** until Paystack is connected.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:3000 (reads .env for the Supabase URL + publishable key)
 npm run build      # production build + type check
 ```
+
+## Backend (Supabase project `htmjxbqcobscdamzwdpo`)
+
+Everything lives in `supabase/` and is already applied to the project:
+
+| File | What it does |
+| --- | --- |
+| `migrations/…01_schema.sql` | Tables (profiles, addresses, meals/sizes/add-ons, weekly rotation, per-day menu, orders → deliveries → lines, wallet ledger, prep), RLS policies, realtime |
+| `migrations/…02_functions.sql` | Business rules: `cutoff_for`, `day_menu`, `menu_window`, `place_order`, `cancel_delivery`, `fund_wallet`, staff actions (`set_delivery_stage`, `dispatch_window`, `confirm_transfer`, `set_meal_on_day`, `set_portions_left`, …) |
+| `migrations/…03_seed_menu.sql` | The 10 meals, sizes, proteins, swallows and weekly rotation |
+| `migrations/…04_grants.sql` | Least-privilege table grants (this project doesn't auto-expose tables) |
+| `migrations/…05_followups.sql` | FK indexes; `place_order` keeps only known selection fields |
+| `functions/send-otp-whatsapp` | Auth "Send SMS" hook → sends the login code via your WAHA server |
+
+How it's protected:
+- **Prices, stock, cutoff, menu and wallet are enforced in `place_order`**, not the browser. A tampered cart
+  (fake price, extra protein, closed day, oversold meal, empty wallet) is rejected. Stock and wallet are locked per
+  meal/day and per user, so two checkouts can't oversell or double-spend.
+- **Row-level security**: customers only see their own orders, addresses and wallet; staff (`profiles.role` =
+  `staff`/`admin`) see everything. Customers can't change their role, insert wallet money or write orders directly.
+- `app_settings.simulate_card_payments` is `true` for now. **Set it to `false` before launch** (and wire Paystack),
+  otherwise top-ups and card payments are free.
+
+### Finish setup in the Supabase dashboard (one-time)
+
+1. **Authentication → Sign In / Providers → Phone**: enable phone sign-in.
+2. **Authentication → Hooks → Send SMS hook**: type *HTTPS*, URL
+   `https://htmjxbqcobscdamzwdpo.supabase.co/functions/v1/send-otp-whatsapp`. Generate the secret and copy it.
+3. **Edge Functions → Secrets**: add `SEND_SMS_HOOK_SECRET` (from step 2), `WAHA_URL` (e.g. `https://waha.example.com`),
+   `WAHA_API_KEY`, and optionally `WAHA_SESSION` (defaults to `default`).
+4. Optional for testing without WhatsApp: **Authentication → Sign In / Providers → Phone → Test phone numbers**
+   (e.g. `2348000000001=123456`).
+5. Make yourself admin after your first sign-in (SQL editor):
+   `update public.profiles set role = 'admin' where phone = '234XXXXXXXXXX';`
+   Kitchen staff get `role = 'staff'`.
 
 ## What's built
 
@@ -23,6 +58,8 @@ npm run build      # production build + type check
 | Checkout | `/checkout` | Address, lunch/dinner window per day, wallet / Paystack / manual transfer, wallet + card split, top-up |
 | Order tracking | `/orders/[id]` | Per-day timeline, cancel a day before cutoff (refund to wallet), transfer instructions |
 | My orders | `/orders` | Upcoming / past, **Repeat order** (re-adds meals for the next day they're served, at current prices) |
+| Sign in | `/login` | WhatsApp number → 6-digit code → name (first time) → back to where you were |
+| Account | `/account` | Name, phone, wallet + top-up (simulated), saved addresses, sign out, link to admin for staff |
 
 States covered: available / low stock / sold out, ordering closed, empty cart, unavailable cart item, insufficient
 wallet, payment processing / failed (cart kept), awaiting transfer, cancelled delivery, order not found.
@@ -38,9 +75,8 @@ wallet, payment processing / failed (cart kept), awaiting transfer, cancelled de
 | Order detail | `/admin/orders/[id]` | Set Preparing / Out for delivery / Delivered, mark late (customer sees a delay notice), cancel with refund, confirm bank transfer, call / WhatsApp customer |
 | Menu | `/admin/menu?week=` | Week grid: put meals on/off each day, set portions for sale, mark sold out; locked days are read-only. Price editor per size. Changes show on the customer site straight away. |
 
-Admin data: ~400 seeded demo orders from 40 customers over the past two weeks and the coming week (`src/lib/demo.ts`),
-plus any orders you place on the customer site. "Reset demo data" in the sidebar regenerates them. There is no admin
-login yet. Add one before this is deployed anywhere public.
+The admin needs a signed-in account with `role` = `staff` or `admin`; everyone else sees "No staff access".
+All admin screens read live data from Supabase and update in real time when orders or the menu change.
 
 ## Business rules (src/lib/config.ts)
 
@@ -55,11 +91,14 @@ login yet. Add one before this is deployed anywhere public.
 ```
 src/lib/config.ts     business rules
 src/lib/dates.ts      Lagos-time calendar, cutoffs, countdowns (device-timezone independent)
-src/lib/menu.ts       meals, weekly schedule, pricing, demo stock (shape of the future API)
-src/lib/store.tsx     cart / wallet / orders state (localStorage for now) + shared clock
+src/lib/supabase.ts   browser + server Supabase clients
+src/lib/catalog.ts    loads menu, sizes, add-ons, rotation and live availability (±3 weeks)
+src/lib/menu.ts       menu types + sync accessors over the loaded catalog
+src/lib/store.tsx     auth session, profile, cart (device), orders, wallet, admin data, realtime, RPC actions
+src/lib/errors.ts     maps database error codes to customer-friendly messages
+src/lib/phone.ts      Nigerian phone normalisation (0803… → +234803…)
 src/lib/tracking.ts   delivery status per day (admin-set stage, else clock estimate)
 src/lib/admin.ts      day stats, production plan aggregation
-src/lib/demo.ts       deterministic demo orders for the admin
 src/components/admin/ admin shell, day picker, stage chips, revenue chart
 src/components/       design-system components: Shell, MenuParts (day strip, cutoff banner, meal card, stepper), MealImage
 src/app/              routes
@@ -70,10 +109,12 @@ live in `src/app/globals.css`.
 
 ## Not real yet
 
-- Payments are simulated. Next: Paystack initialize → server-side verify → create order.
-- Data lives in the browser. Next: database + auth (phone/OTP), menu & stock from the admin dashboard.
-- Meal photos use a placeholder. Drop WebP/AVIF files in `public/meals/` and set `image` on each meal in `menu.ts`.
-- No admin authentication or roles (kitchen vs. dispatch vs. owner) yet.
-- Status changes don't send WhatsApp/SMS notifications yet; the customer sees them on their tracking page.
-- Admin and customer share one browser's storage, so admin edits are only visible in that browser until there's a backend.
-- WhatsApp bot, wallet page, meal plans, account pages, customers/payments/reports admin screens come next.
+- **Payments are simulated** (`simulate_card_payments`). Next: Paystack initialize → verify in an edge function
+  (webhook) → mark paid / credit wallet.
+- Order status changes don't send WhatsApp messages yet; customers see them on their tracking page (live).
+- WAHA is unofficial WhatsApp automation: use a dedicated business number; consider the official WhatsApp Cloud API
+  as volume grows (only `send-otp-whatsapp` changes).
+- Meal photos use a placeholder; set `meals.image` to a photo URL to show real photography.
+- The cutoff hour / delivery fee also live in `src/lib/config.ts` for display; keep them in sync with `app_settings`.
+- Running in a sandbox that forces an HTTPS proxy? Start the server with `NODE_USE_ENV_PROXY=1` so server-side
+  fetches to Supabase use it. Normal hosting (Vercel etc.) doesn't need this.

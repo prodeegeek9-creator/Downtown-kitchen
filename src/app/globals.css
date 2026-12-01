@@ -78,6 +78,9 @@
 @utility chip {
   @apply inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold leading-4;
 }
+@utility label {
+  @apply text-[13px] font-semibold text-ink-soft;
+}
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {

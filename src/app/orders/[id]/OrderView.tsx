@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Header, Page } from "@/components/Shell";
+import { Header, Page, SignInPrompt } from "@/components/Shell";
 import { BUSINESS, DELIVERY_WINDOWS } from "@/lib/config";
 import { dateShort, dayKeyOf, describeCutoff, relativeDayName, timeOfDay, weekdayLong } from "@/lib/dates";
 import { cx, naira } from "@/lib/format";
-import { ME, useNow, useStore } from "@/lib/store";
+import { useNow, useStore } from "@/lib/store";
 import { STAGES, deliveryStatus } from "@/lib/tracking";
 
 export function OrderView({ id, isNew }: { id: string; isNew: boolean }) {
   const now = useNow();
-  const { orders, hydrated, cancelDelivery } = useStore();
-  const order = orders.find((o) => o.id === id && o.customer.id === ME.id);
+  const { orders, hydrated, user, cancelDelivery } = useStore();
+  const [busy, setBusy] = useState(false);
+  const order = orders.find((o) => o.id === id);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -27,6 +28,8 @@ export function OrderView({ id, isNew }: { id: string; isNew: boolean }) {
       </>
     );
   }
+
+  if (!user) return <SignInPrompt next={`/orders/${id}`} />;
 
   if (!order) {
     return (
@@ -195,14 +198,22 @@ export function OrderView({ id, isNew }: { id: string; isNew: boolean }) {
                           <button
                             type="button"
                             className="btn flex-1 bg-pepper px-3 text-[13px] text-white"
-                            onClick={() => {
-                              const refund = cancelDelivery(order.id, d.day);
-                              setConfirmCancel(null);
-                              setNotice(
-                                refund > 0
-                                  ? `${weekdayLong(d.day)}'s delivery cancelled. ${naira(refund)} returned to your food wallet.`
-                                  : `${weekdayLong(d.day)}'s delivery cancelled.`,
-                              );
+                            disabled={busy}
+                            onClick={async () => {
+                              setBusy(true);
+                              try {
+                                const refund = await cancelDelivery(order.id, d.day);
+                                setNotice(
+                                  refund > 0
+                                    ? `${weekdayLong(d.day)}'s delivery cancelled. ${naira(refund)} returned to your food wallet.`
+                                    : `${weekdayLong(d.day)}'s delivery cancelled.`,
+                                );
+                              } catch (e) {
+                                setNotice(e instanceof Error ? e.message : "Couldn't cancel. Please try again.");
+                              } finally {
+                                setBusy(false);
+                                setConfirmCancel(null);
+                              }
                             }}
                           >
                             Yes, cancel {naira(dayTotal)}

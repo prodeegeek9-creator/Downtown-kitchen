@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Panel, StageChip } from "@/components/admin/AdminShell";
+import { Panel, StageChip, useRun } from "@/components/admin/AdminShell";
 import { Icon } from "@/components/Icon";
 import { deliveryValue, initials } from "@/lib/admin";
 import { DELIVERY_WINDOWS } from "@/lib/config";
@@ -13,7 +13,8 @@ import { STAGES, deliveryStatus } from "@/lib/tracking";
 
 export function AdminOrderView({ id }: { id: string }) {
   const now = useNow();
-  const { orders, hydrated, setDeliveryStage, setDelayed, confirmTransfer, cancelDelivery } = useStore();
+  const { adminOrders: orders, adminReady: hydrated, setDeliveryStage, setDelayed, confirmTransfer, cancelDelivery } = useStore();
+  const run = useRun();
   const [confirm, setConfirm] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -97,10 +98,12 @@ export function AdminOrderView({ id }: { id: string }) {
                               key={stage}
                               type="button"
                               disabled={st.stage > stage && !st.delayed}
-                              onClick={() => {
-                                setDeliveryStage(order.id, d.day, stage);
-                                setNotice(`#${order.id} marked “${STAGES[stage]}”. The customer’s tracking page shows the new status.`);
-                              }}
+                              onClick={() =>
+                                run(
+                                  () => setDeliveryStage(order.id, d.day, stage),
+                                  `#${order.id} marked “${STAGES[stage]}”. The customer’s tracking page shows it.`,
+                                )
+                              }
                               className={cx(
                                 "flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2 text-[13px] font-semibold disabled:opacity-50",
                                 done
@@ -120,10 +123,12 @@ export function AdminOrderView({ id }: { id: string }) {
                         {st.stage < 4 && (
                           <button
                             type="button"
-                            onClick={() => {
-                              setDelayed(order.id, d.day, !st.delayed);
-                              setNotice(st.delayed ? `Delay cleared for #${order.id}.` : `#${order.id} marked late. Customer sees a delay notice.`);
-                            }}
+                            onClick={() =>
+                              run(
+                                () => setDelayed(order.id, d.day, !st.delayed),
+                                st.delayed ? `Delay cleared for #${order.id}.` : `#${order.id} marked late. The customer sees a delay notice.`,
+                              )
+                            }
                             className={cx("btn min-h-10 border px-3 text-[13px]", st.delayed ? "border-pepper bg-pepper-soft text-pepper" : "border-line bg-surface")}
                           >
                             <Icon name="clock" size={16} />
@@ -137,10 +142,13 @@ export function AdminOrderView({ id }: { id: string }) {
                               <button
                                 type="button"
                                 className="rounded-lg bg-pepper px-2.5 py-1 font-semibold text-white"
-                                onClick={() => {
-                                  const amt = cancelDelivery(order.id, d.day);
+                                onClick={async () => {
                                   setConfirm(null);
-                                  setNotice(`${weekdayLong(d.day)} cancelled.${amt ? ` ${naira(amt)} refunded to the customer's wallet.` : ""}`);
+                                  let amt = 0;
+                                  const ok = await run(async () => {
+                                    amt = await cancelDelivery(order.id, d.day);
+                                  });
+                                  if (ok) setNotice(`${weekdayLong(d.day)} cancelled.${amt ? ` ${naira(amt)} refunded to the customer's wallet.` : ""}`);
                                 }}
                               >
                                 Cancel delivery
@@ -208,10 +216,7 @@ export function AdminOrderView({ id }: { id: string }) {
                 <button
                   type="button"
                   className="btn-primary mt-2 w-full text-[14px]"
-                  onClick={() => {
-                    confirmTransfer(order.id);
-                    setNotice(`Transfer of ${naira(p.fromTransfer)} confirmed for #${order.id}.`);
-                  }}
+                  onClick={() => run(() => confirmTransfer(order.id), `Transfer of ${naira(p.fromTransfer)} confirmed for #${order.id}.`)}
                 >
                   <Icon name="check" size={16} strokeWidth={3} /> Confirm transfer received
                 </button>

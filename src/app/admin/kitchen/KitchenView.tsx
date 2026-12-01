@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { DayPicker, PageHeader, StageChip, useAdminDay } from "@/components/admin/AdminShell";
+import { DayPicker, PageHeader, StageChip, useAdminDay, useRun } from "@/components/admin/AdminShell";
 import { Icon } from "@/components/Icon";
 import { MealImage } from "@/components/MealImage";
 import { type MealPlan, type Stop, formatYield, productionPlan, stopsOn } from "@/lib/admin";
@@ -21,7 +21,7 @@ const PREP: { id: PrepStatus; label: string; on: string }[] = [
 export function KitchenView({ requestedDay, view }: { requestedDay?: string; view: "cook" | "packing" }) {
   const now = useNow();
   const day = useAdminDay(requestedDay);
-  const { orders, hydrated } = useStore();
+  const { adminOrders: orders, adminReady: hydrated } = useStore();
 
   if (!hydrated) return <div className="h-96 animate-pulse rounded-card bg-cream-deep" />;
 
@@ -122,6 +122,7 @@ function Summary({ label, value }: { label: string; value: number }) {
 
 function CookCard({ plan: p, day }: { plan: MealPlan; day: DayKey }) {
   const { prep, setPrep } = useStore();
+  const run = useRun();
   const status = prep[`${day}:${p.meal.id}`] ?? "todo";
   return (
     <article className={cx("card break-inside-avoid overflow-hidden", status === "ready" && "border-leaf")}>
@@ -178,7 +179,7 @@ function CookCard({ plan: p, day }: { plan: MealPlan; day: DayKey }) {
               type="button"
               role="radio"
               aria-checked={status === o.id}
-              onClick={() => setPrep(day, p.meal.id, o.id)}
+              onClick={() => run(() => setPrep(day, p.meal.id, o.id))}
               className={cx("min-h-10 rounded-lg text-[13px] font-semibold", status === o.id ? o.on : "text-muted hover:text-ink")}
             >
               {o.id === "ready" && status === "ready" && <Icon name="check" size={14} strokeWidth={3} className="mr-1 inline" />}
@@ -206,7 +207,8 @@ function Tally({ title, items }: { title: string; items: { label: string; qty: n
 
 function PackingList({ stops, day }: { stops: Stop[]; day: DayKey }) {
   const now = useNow();
-  const { setDeliveryStage } = useStore();
+  const { dispatchWindow } = useStore();
+  const run = useRun();
   const [packed, setPacked] = useState<Record<string, boolean>>({});
 
   return (
@@ -230,7 +232,7 @@ function PackingList({ stops, day }: { stops: Stop[]; day: DayKey }) {
                 <button
                   type="button"
                   disabled={notOut.length === 0}
-                  onClick={() => notOut.forEach((s) => setDeliveryStage(s.order.id, day, 3))}
+                  onClick={() => run(() => dispatchWindow(day, w.id), `${w.label} dispatched: ${notOut.length} drops out for delivery.`)}
                   className="btn-primary min-h-10 px-4 text-[13px]"
                 >
                   <Icon name="truck" size={16} />

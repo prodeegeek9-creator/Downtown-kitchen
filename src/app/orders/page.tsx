@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Header, Page } from "@/components/Shell";
+import { Header, Page, SignInPrompt } from "@/components/Shell";
 import { dateShort, isOrderable, upcomingDeliveryDays, weekdayShort } from "@/lib/dates";
 import { cx, naira } from "@/lib/format";
 import { mealsForDay, portionsLeft } from "@/lib/menu";
-import { ME, type Order, useNow, useStore } from "@/lib/store";
+import { type Order, useNow, useStore } from "@/lib/store";
 import { orderIsUpcoming } from "@/lib/tracking";
 
 type Tab = "upcoming" | "past";
@@ -16,11 +16,11 @@ type Tab = "upcoming" | "past";
 export default function OrdersPage() {
   const now = useNow();
   const router = useRouter();
-  const { orders, hydrated, addToCart } = useStore();
+  const { orders, hydrated, user, addToCart } = useStore();
   const [tab, setTab] = useState<Tab>("upcoming");
   const [repeatMsg, setRepeatMsg] = useState<string | null>(null);
 
-  const mine = orders.filter((o) => o.customer.id === ME.id);
+  const mine = orders; // own orders only (filtered by user in the store)
   const upcoming = mine.filter((o) => orderIsUpcoming(o, now));
   const past = mine.filter((o) => !orderIsUpcoming(o, now));
   const list = tab === "upcoming" ? upcoming : past;
@@ -40,6 +40,8 @@ export default function OrdersPage() {
     if (added) router.push("/cart");
     else setRepeatMsg(missing ? "None of those meals are on the menu in the coming days." : null);
   };
+
+  if (hydrated && !user) return <SignInPrompt next="/orders" />;
 
   return (
     <>

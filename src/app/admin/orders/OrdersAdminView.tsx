@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { DayPicker, PageHeader, StageChip, useAdminDay } from "@/components/admin/AdminShell";
+import { DayPicker, PageHeader, StageChip, useAdminDay, useRun } from "@/components/admin/AdminShell";
 import { Icon } from "@/components/Icon";
 import { type Stop, deliveryValue } from "@/lib/admin";
 import { DELIVERY_WINDOWS } from "@/lib/config";
@@ -25,7 +25,8 @@ type FilterId = (typeof FILTERS)[number]["id"];
 export function OrdersAdminView({ requestedDay, initialStatus }: { requestedDay?: string; initialStatus?: string }) {
   const now = useNow();
   const day = useAdminDay(requestedDay);
-  const { orders, hydrated, setDeliveryStage } = useStore();
+  const { adminOrders: orders, adminReady: hydrated, setDeliveryStage } = useStore();
+  const run = useRun();
   const [filter, setFilter] = useState<FilterId>((FILTERS.find((f) => f.id === initialStatus)?.id ?? "all") as FilterId);
   const [win, setWin] = useState<"all" | "lunch" | "dinner">("all");
   const [q, setQ] = useState("");
@@ -165,7 +166,7 @@ export function OrdersAdminView({ requestedDay, initialStatus }: { requestedDay?
                         {next !== null && (
                           <button
                             type="button"
-                            onClick={() => setDeliveryStage(s.order.id, s.delivery.day, next)}
+                            onClick={() => run(() => setDeliveryStage(s.order.id, s.delivery.day, next))}
                             className="btn-secondary min-h-8 px-2.5 text-[12px]"
                           >
                             {next === 3 ? "Dispatch" : "Delivered"}
