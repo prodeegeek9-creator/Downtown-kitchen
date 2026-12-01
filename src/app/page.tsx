@@ -27,13 +27,30 @@ export default function HomePage() {
     <>
       <Header />
       <Page className="space-y-5 pt-4">
-        <section className="flex items-end justify-between gap-4">
-          <div>
-            <h1 className="text-page font-extrabold tracking-tight">
+        <section className="relative -mx-4 flex min-h-[160px] items-center overflow-hidden px-4 sm:min-h-[200px] md:mx-0 md:min-h-[330px] md:px-0">
+          <div className="relative z-10 max-w-[58%] sm:max-w-[55%]">
+            <h1 className="text-page font-extrabold tracking-tight md:text-[44px] md:leading-[1.08]">
               Home-style Nigerian meals, <span className="text-pepper">delivered.</span>
             </h1>
-            <p className="mt-1 text-[14px] text-muted">Cooked fresh every weekday. Order the evening before.</p>
+            <p className="mt-1 text-[14px] text-muted md:mt-3 md:text-[17px]">Cooked fresh every weekday. Order the evening before.</p>
           </div>
+          {/* Decorative food photo; edges fade into the page so it sits like a cut-out. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/meals/hero-900.webp"
+            srcSet="/meals/hero-480.webp 480w, /meals/hero-900.webp 900w"
+            sizes="(min-width: 768px) 480px, 70vw"
+            alt=""
+            aria-hidden
+            fetchPriority="high"
+            decoding="async"
+            className="pointer-events-none absolute -right-[24%] top-1/2 w-[68%] max-w-[480px] -translate-y-1/2 select-none min-[400px]:-right-[16%] min-[400px]:w-[70%] sm:-right-[8%] sm:w-[56%] md:right-0 md:w-[44%]"
+            style={{
+              // Fades out before every edge of the photo, so no hard border shows at any width.
+              maskImage: "radial-gradient(ellipse closest-side at 52% 52%, #000 62%, transparent 100%)",
+              WebkitMaskImage: "radial-gradient(ellipse closest-side at 52% 52%, #000 62%, transparent 100%)",
+            }}
+          />
         </section>
 
         <DayStrip selected={orderDay} hrefFor={(d) => `/menu?day=${d}`} />
