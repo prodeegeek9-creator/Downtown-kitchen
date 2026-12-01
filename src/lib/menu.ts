@@ -9,7 +9,20 @@ import { type DayKey, weekdayOf } from "./dates";
  * Prices shown here are for display; the server recomputes them on checkout.
  */
 
-export type MealCategory = "soup" | "rice" | "other";
+export type MealCategory = "combo" | "soup" | "rice" | "other";
+
+/** Display order and labels for the category tabs. */
+export const CATEGORIES: { id: MealCategory; label: string }[] = [
+  { id: "combo", label: "Combos" },
+  { id: "soup", label: "Soups" },
+  { id: "rice", label: "Rice" },
+  { id: "other", label: "Beans, stews & more" },
+];
+
+/** Group meals by category in tab order (empty categories dropped). */
+export function groupByCategory(meals: Meal[]) {
+  return CATEGORIES.map((c) => ({ ...c, meals: meals.filter((m) => m.category === c.id) })).filter((g) => g.meals.length);
+}
 
 export type SizeOption = {
   id: string;
@@ -36,6 +49,8 @@ export type Meal = {
   tone: [string, string];
   /** Real photo URL (optional until shot). */
   image?: string;
+  /** Shown in the home page's Featured carousel. */
+  featured: boolean;
 };
 
 let catalog: Catalog = EMPTY_CATALOG;

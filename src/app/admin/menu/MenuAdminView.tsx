@@ -205,7 +205,7 @@ function Cell({
 }
 
 function PriceEditor() {
-  const { setPrice } = useStore();
+  const { setPrice, setFeatured } = useStore();
   const run = useRun();
   const meals = getMeals();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -214,7 +214,23 @@ function PriceEditor() {
       <ul className="divide-y divide-line">
         {meals.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-            <span className="w-full text-[14px] font-semibold sm:w-48">{m.name}</span>
+            <span className="flex w-full items-center justify-between gap-2 sm:w-56">
+              <span className="text-[14px] font-semibold">{m.name}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={m.featured}
+                onClick={() => run(() => setFeatured(m.id, !m.featured), `${m.name} ${m.featured ? "removed from" : "added to"} Featured.`)}
+                className={cx(
+                  "chip shrink-0 gap-1 px-2.5 py-1 text-[12px]",
+                  m.featured ? "bg-palm text-night" : "bg-cream-deep text-muted hover:text-ink",
+                )}
+                title="Show in the home page Featured row"
+              >
+                <Icon name="flame" size={12} strokeWidth={2.5} />
+                {m.featured ? "Featured" : "Feature"}
+              </button>
+            </span>
             <div className="flex flex-wrap gap-2">
               {m.sizes.map((s) => {
                 const key = `${m.id}:${s.id}`;

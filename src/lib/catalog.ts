@@ -46,6 +46,7 @@ type MealRow = {
   image: string | null;
   sort: number;
   active: boolean;
+  featured: boolean;
 };
 type SizeRow = {
   meal_id: string;
@@ -62,7 +63,7 @@ type SizeRow = {
 export async function loadCatalog(client: SupabaseClient, now: number): Promise<Catalog> {
   const win = catalogWindow(now);
   const [meals, sizes, addons, mp, weekly, menuDays, avail] = await Promise.all([
-    client.from("meals").select("id,name,short,description,category,tone,image,sort,active").order("sort"),
+    client.from("meals").select("id,name,short,description,category,tone,image,sort,active,featured").order("sort"),
     client.from("meal_sizes").select("*").order("sort"),
     client.from("addons").select("id,kind,label,price,sort").order("sort"),
     client.from("meal_proteins").select("meal_id,addon_id"),
@@ -90,6 +91,7 @@ export async function loadCatalog(client: SupabaseClient, now: number): Promise<
         category: m.category,
         tone: [m.tone[0] ?? "#E8A33D", m.tone[1] ?? "#B5651D"] as [string, string],
         image: m.image ?? undefined,
+        featured: !!m.featured,
         proteins: proteinsByMeal.get(m.id) ?? [],
         sizes: (sizesByMeal.get(m.id) ?? []).map((s) => ({
           id: s.id,

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { CutoffBanner, DayStrip, MealCard, SectionTitle } from "@/components/MenuParts";
+import { CategoryMenu, FeaturedCarousel } from "@/components/MenuBrowse";
+import { CutoffBanner, DayStrip, SectionTitle } from "@/components/MenuParts";
 import { Icon } from "@/components/Icon";
 import { MealImage } from "@/components/MealImage";
 import { CartBar, Header, Page } from "@/components/Shell";
@@ -52,6 +53,8 @@ export default function HomePage() {
           </Link>
         )}
 
+        <FeaturedCarousel />
+
         <section className="space-y-3" aria-labelledby="order-day-title">
           <SectionTitle
             action={
@@ -65,11 +68,7 @@ export default function HomePage() {
               <span className="ml-2 text-[13px] font-medium text-muted">{dateShort(orderDay)}</span>
             </span>
           </SectionTitle>
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {meals.map((m, i) => (
-              <MealCard key={m.id} meal={m} day={orderDay} priority={i < 2} />
-            ))}
-          </div>
+          <CategoryMenu meals={meals} day={orderDay} />
         </section>
 
         {afterDay && (

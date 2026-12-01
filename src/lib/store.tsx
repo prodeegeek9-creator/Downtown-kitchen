@@ -240,6 +240,7 @@ type Store = {
   setMealOnDay: (day: DayKey, mealId: string, on: boolean) => Promise<void>;
   setStock: (day: DayKey, mealId: string, portionsLeft: number | null) => Promise<void>;
   setPrice: (mealId: string, sizeId: string, price: number) => Promise<void>;
+  setFeatured: (mealId: string, featured: boolean) => Promise<void>;
   setPrep: (day: DayKey, mealId: string, status: PrepStatus) => Promise<void>;
 };
 
@@ -547,6 +548,13 @@ export function StoreProvider({ initialCatalog, children }: { initialCatalog: Ca
     },
     [refreshCatalog],
   );
+  const setFeatured = useCallback(
+    async (mealId: string, featured: boolean) => {
+      check(await supabase().from("meals").update({ featured }).eq("id", mealId));
+      await refreshCatalog();
+    },
+    [refreshCatalog],
+  );
   const setPrep = useCallback(async (day: DayKey, mealId: string, status: PrepStatus) => {
     setPrepState((p) => ({ ...p, [`${day}:${mealId}`]: status })); // optimistic
     check(
@@ -594,13 +602,14 @@ export function StoreProvider({ initialCatalog, children }: { initialCatalog: Ca
       setMealOnDay,
       setStock,
       setPrice,
+      setFeatured,
       setPrep,
     }),
     [
       authReady, user, profile, isStaff, updateProfile, signOut, catalog, refreshCatalog, localReady, customerReady, cart,
       addToCart, setQty, removeItem, wallet, addresses, addressId, addAddress, orders, placeOrder, cancelDelivery,
       fundWallet, adminReady, adminOrders, prep, setDeliveryStage, setDelayed, confirmTransfer, dispatchWindow,
-      setMealOnDay, setStock, setPrice, setPrep,
+      setMealOnDay, setStock, setPrice, setFeatured, setPrep,
     ],
   );
 

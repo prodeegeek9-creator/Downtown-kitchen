@@ -1,6 +1,7 @@
 "use client";
 
-import { CutoffBanner, DayStrip, MealCard } from "@/components/MenuParts";
+import { CategoryMenu } from "@/components/MenuBrowse";
+import { CutoffBanner, DayStrip } from "@/components/MenuParts";
 import { CartBar, Header, Page } from "@/components/Shell";
 import { dateShort, nextOrderableDay, relativeDayName, upcomingDeliveryDays, weekdayLong } from "@/lib/dates";
 import { mealsForDay } from "@/lib/menu";
@@ -27,11 +28,7 @@ export function MenuView({ requestedDay }: { requestedDay?: string }) {
           <p className="text-[13px] text-muted">{meals.length} meals on the menu</p>
         </div>
         <CutoffBanner day={day} />
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {meals.map((m, i) => (
-            <MealCard key={m.id} meal={m} day={day} priority={i < 2} />
-          ))}
-        </div>
+        <CategoryMenu meals={meals} day={day} />
       </Page>
       <CartBar />
     </>
