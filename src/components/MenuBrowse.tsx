@@ -103,7 +103,7 @@ export function CategoryMenu({ meals, day }: { meals: Meal[]; day: DayKey }) {
 
   return (
     <div>
-      <div className="sticky top-14 z-20 -mx-4 border-b border-line bg-cream/95 px-4 backdrop-blur md:top-16">
+      <div className="sticky top-14 z-20 -mx-4 border-b border-line bg-surface/95 px-4 backdrop-blur md:top-16">
         <div role="tablist" aria-label="Menu categories" className="no-scrollbar flex gap-6 overflow-x-auto">
           {tabs.map((t) => {
             const active = t.id === tab;

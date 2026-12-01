@@ -45,12 +45,12 @@ export function MealImage({
           role="img"
           aria-label={`${meal.name} (photo coming soon)`}
           className="absolute inset-0"
-          style={{ background: `radial-gradient(circle at 30% 25%, #fff6e8 0%, #f6e3c8 55%, #ead2b0 100%)` }}
+          style={{ background: `radial-gradient(circle at 30% 25%, #ffffff 0%, #f1f3f6 55%, #e3e6eb 100%)` }}
         >
           <div className="absolute left-1/2 top-[14%] h-[12%] w-[11%] -translate-x-1/2 rounded-t-md" style={{ background: b }} />
           <div
             className="absolute bottom-[10%] left-1/2 h-[62%] w-[30%] -translate-x-1/2 rounded-[30%_30%_14%_14%/18%_18%_10%_10%]"
-            style={{ background: `linear-gradient(90deg, ${b} 0%, ${a} 45%, ${b} 100%)`, boxShadow: "0 6px 14px rgb(43 26 18 / 0.2)" }}
+            style={{ background: `linear-gradient(90deg, ${b} 0%, ${a} 45%, ${b} 100%)`, boxShadow: "0 6px 14px rgb(16 24 40 / 0.18)" }}
           />
           <div className="absolute bottom-[34%] left-1/2 h-[14%] w-[30%] -translate-x-1/2 bg-white/80" />
           <div className="absolute bottom-[18%] left-[42%] h-[40%] w-[4%] rounded-full bg-white/35" />
@@ -60,17 +60,17 @@ export function MealImage({
           role="img"
           aria-label={`${meal.name} (photo coming soon)`}
           className="absolute inset-0"
-          style={{ background: `radial-gradient(circle at 30% 25%, #fff6e8 0%, #f6e3c8 55%, #ead2b0 100%)` }}
+          style={{ background: `radial-gradient(circle at 30% 25%, #ffffff 0%, #f1f3f6 55%, #e3e6eb 100%)` }}
         >
           <div
             className="absolute left-1/2 top-1/2 aspect-square w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{ background: "#fffaf3", boxShadow: "0 6px 18px rgb(43 26 18 / 0.18), inset 0 0 0 4px #f3e6d4" }}
+            style={{ background: "#ffffff", boxShadow: "0 6px 18px rgb(16 24 40 / 0.14), inset 0 0 0 4px #eef0f3" }}
           />
           <div
             className="absolute left-1/2 top-1/2 aspect-square w-[60%] -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{ background: `radial-gradient(circle at 35% 30%, ${a} 0%, ${b} 75%)`, boxShadow: "inset 0 -6px 14px rgb(0 0 0 / 0.18)" }}
           />
-          <div className="absolute left-[44%] top-[40%] aspect-square w-[12%] rounded-full opacity-70" style={{ background: "#fff3df" }} />
+          <div className="absolute left-[44%] top-[40%] aspect-square w-[12%] rounded-full opacity-70" style={{ background: "#ffffff" }} />
           <div
             className="absolute left-[56%] top-[54%] aspect-square w-[9%] rounded-full opacity-50"
             style={{ background: b, filter: "brightness(0.7)" }}

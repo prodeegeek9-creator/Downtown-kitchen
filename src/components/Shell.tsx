@@ -98,7 +98,7 @@ export function Header({ title, back }: { title?: string; back?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   return (
-    <header className="sticky top-0 z-30 border-b border-line/70 bg-cream/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 md:h-16">
         {title ? (
           <>
